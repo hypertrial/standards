@@ -1,1 +1,52 @@
-# standards
+# Hypertrial Standards
+
+**[Make command standard · v0.1.0](standards/make.md)** · [Annotated Makefile](examples/Makefile) · [Agent guide](AGENTS.md) · [Changes](CHANGELOG.md)
+
+Use the same commands to work in different repositories. Each project keeps its own tools and decides which capabilities apply. The [command standard](standards/make.md) defines what callers can expect.
+
+## Which command should I run?
+
+| I want to… | Run |
+| --- | --- |
+| See the prerequisites, commands and side effects | `make` or `make help` |
+| Prepare the environment | `make setup` |
+| Produce the main artifact | `make build` |
+| Run the usual tests | `make test` |
+| Inspect style, formatting or types | `make lint`, `make format-check`, `make typecheck` |
+| Apply formatting to source files | `make format` |
+| Get routine feedback on a change | `make check` |
+| Evaluate the project's stated claims | `make verify` |
+| Run the combined automated checks | `make ci` |
+| Remove disposable build outputs | `make clean` |
+
+For example, a package can pass every unit test and still omit a file from its distribution. Use `test` to exercise the code, `check` to run routine quality checks as well, and `verify` to exercise a claim such as “a consumer can import the built package.” Use `ci` to combine those checks with the build.
+
+## Adopt the standard
+
+1. List the commands that already run locally and in CI. Map each applicable target to its native command. Record missing checks separately from capabilities outside the project's scope.
+2. Add a root Makefile or document the equivalent interface and why it fits the project. Adapt the [example](examples/Makefile) to the project's own tools. This repository contains documentation and an example, so run project commands in the adopting repository.
+3. Document prerequisites, side effects and the claims that `verify` checks. Run the [acceptance checks](standards/make.md#acceptance-checks) in a disposable checkout.
+4. Add the following references to your existing instructions. Include links to any project-specific exceptions.
+
+**For the project README**
+
+```markdown
+We follow [Hypertrial Make v0.1.0](https://github.com/hypertrial/standards/blob/v0.1.0/standards/make.md).
+Run `make help` for this project's commands and prerequisites.
+```
+
+**For the project's AGENTS.md**
+
+```markdown
+Follow [Hypertrial Make v0.1.0](https://github.com/hypertrial/standards/blob/v0.1.0/standards/make.md).
+Read the local command mapping before running checks. Report required
+checks that failed, could not run or gave inconclusive results.
+```
+
+Adjust the help instruction if your project uses an equivalent interface.
+
+## Releases
+
+Pin a release tag in project instructions. While the standard is at version 0.x, a minor release may change the contract. Patch releases clarify existing behavior. Review the [changelog](CHANGELOG.md) and update the pin deliberately.
+
+Released under the [MIT license](LICENSE).
