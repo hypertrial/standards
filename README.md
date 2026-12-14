@@ -4,6 +4,8 @@
 
 Use the same commands to work in different repositories. Each project keeps its own tools and decides which capabilities apply. The [command standard](standards/make.md) defines what callers can expect.
 
+The [Assurance Engineering Handbook](https://github.com/hypertrial/handbook) shows how to choose verification claims and evaluate the results. [Chapter 06](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/guide/chapters/06-repository-interface.md) applies these twelve commands and describes extensions for data projects.
+
 ## Which command should I run?
 
 | I want to… | Run |
