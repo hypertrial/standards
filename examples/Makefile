@@ -7,6 +7,9 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup build test lint format format-check typecheck check verify ci clean
 
+# Require each named script even when .npmrc allows missing scripts.
+RUN_REQUIRED := npm run --if-present=false
+
 help:
 	@printf '%s\n' \
 	  'Requires Node.js and npm. Run setup before building or checking.' \
@@ -26,23 +29,9 @@ help:
 setup:
 	npm ci
 
-build:
-	npm run build
-
-test:
-	npm test
-
-lint:
-	npm run lint
-
-format:
-	npm run format
-
-format-check:
-	npm run format-check
-
-typecheck:
-	npm run typecheck
+# Each target calls the script with the same name. $@ is the current target.
+build test lint format format-check typecheck:
+	$(RUN_REQUIRED) $@
 
 check: format-check lint typecheck test
 
@@ -50,7 +39,7 @@ check: format-check lint typecheck test
 # checks the expected exports and retains its result under evidence/.
 # Make ensures build and test finish before that script runs.
 verify: build test
-	npm run verify
+	$(RUN_REQUIRED) verify
 
 # A shared prerequisite runs once in the same Make invocation. Keep the npm
 # scripts focused on their own tasks so they don't repeat these prerequisites.
@@ -58,4 +47,4 @@ ci: build check verify
 
 # The project's clean script owns dist/ only. Never discard retained evidence.
 clean:
-	npm run clean
+	$(RUN_REQUIRED) clean

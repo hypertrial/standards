@@ -47,6 +47,10 @@ checks that failed, could not run or gave inconclusive results.
 
 Adjust the help instruction if your project uses an equivalent interface.
 
+### Test the npm example
+
+The example uses `npm run --if-present=false` so a missing script always fails, even when npm is configured to skip it. In a disposable project where `make ci` passes, set `if-present=true` in `.npmrc` and remove the `lint` script from `package.json`. Run `make lint`, `make check` and `make ci` separately. Each must exit nonzero and identify the missing script.
+
 ## Releases
 
 Pin a release tag in project instructions. While the standard is at version 0.x, a minor release may change the contract. Patch releases clarify existing behavior. Review the [changelog](CHANGELOG.md) and update the pin deliberately.
