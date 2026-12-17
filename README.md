@@ -20,6 +20,7 @@ The [Assurance Engineering Handbook](https://github.com/hypertrial/handbook) sho
 | Evaluate the project's stated claims | `make verify` |
 | Run the combined automated checks | `make ci` |
 | Remove disposable build outputs | `make clean` |
+| Run or watch the project locally while developing, if the project provides it | `make dev` |
 
 For example, a package can pass every unit test and still omit a file from its distribution. Use `test` to exercise the code, `check` to run routine quality checks as well, and `verify` to exercise a claim such as “a consumer can import the built package.” Use `ci` to combine those checks with the build.
 

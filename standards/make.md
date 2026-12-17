@@ -32,6 +32,18 @@ These twelve contracts apply within the scope declared above. Bare `make` is an 
 | `make ci` | Compose the applicable build, check, verify and other required automated gates for the candidate. |
 | `make clean` | Remove only documented disposable outputs. Preserve source, user data and retained verification evidence. |
 
+## Extensions
+
+A project MAY provide `make dev`, or a documented equivalent such as `make run` or `make serve`, for a long-running local development loop. Extensions sit outside the twelve core contracts above; providing one does not change their count or contracts. Document it in `make help` like any other target.
+
+If provided, an extension target MUST:
+
+- document its prerequisites (typically `make setup` first), address or port, required services or credentials, and outputs;
+- run in the foreground and exit nonzero if it fails to start;
+- on `SIGINT` or `SIGTERM`, terminate the processes it spawned, leaving no orphan listener;
+- report errors after startup without treating continued running as a pass — non-termination is never evidence;
+- never be a prerequisite of `check`, `verify` or `ci`; validation gates MUST NOT invoke it.
+
 ## Execution and results
 
 1. **Describe the environment.** Document the supported platforms, shell and tool versions, required services or credentials, expected cost and runtime, and which capabilities exist only in CI. For each command identify dependencies, inputs, outputs, side effects and where results are retained.
