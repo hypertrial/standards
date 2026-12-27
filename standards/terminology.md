@@ -17,7 +17,7 @@ This standard fixes one word for each concept in a data investigation. A data in
 ## Precedence
 
 - This standard governs data-investigation terms.
-- The Hypertrial handbook at a pinned commit governs general assurance terms: [specification, property, invariant and formal verification](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/guide/01-claims-and-specifications.md), [evidence kinds](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/AGENTS.md) and [check results](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/guide/chapters/02-assurance-operating-model.md).
+- The Hypertrial handbook at a pinned commit governs general assurance terms: [specification, property, invariant and formal verification](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/01-claims-and-specifications.md), [evidence kinds](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/AGENTS.md) and [check results](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/chapters/02-assurance-operating-model.md).
 - [Bettong v2.0.0](https://github.com/hypertrial/bettong/tree/v2.0.0) field and enum names are the reference spelling for the terms it implements.
 
 ## Terms
@@ -74,7 +74,7 @@ Any other per-pair outcome word, such as a review queue or not-applicable marker
 | Term | Definition | Do not use for this |
 | --- | --- | --- |
 | **contradiction** | A pair whose verdict is `UNSAT`, which is a result under the contract and not yet a conclusion about the publisher. | discrepancy, mismatch, conflict, incompatible, different, defect, anomaly |
-| **review** | Independent examination of contradictions by someone other than the author, operator and attesting verifier (Bettong's falsifier; [handbook chapter 19](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/guide/chapters/19-independent-review.md)). | |
+| **review** | Independent examination of contradictions by someone other than the author, operator and attesting verifier (Bettong's falsifier; [handbook chapter 19](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/chapters/19-independent-review.md)). | |
 | **finding** | The reviewer's recorded classification of a review entry or rule. | |
 | **confirmed contradiction** | A contradiction examined in review, with the finding `rule-holds` (or a project's documented equivalent) and no uncleared blocking finding; a finding on a group does not confirm members that were not examined. | verified, corroborated or validated contradiction |
 
@@ -124,7 +124,7 @@ For example, if one claim covers 100 units and a second covers 40 of them, there
 
 ## Describing the method and results
 
-- Name the evidence kind with the [handbook's names](https://github.com/hypertrial/handbook/blob/a78d29b71080906a2e307195c416dcdfb1af650d/AGENTS.md), such as "solver-checked" or "proved (machine-checked)". Describe the arithmetic as "exact arithmetic".
+- Name the evidence kind with the [handbook's names](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/AGENTS.md), such as "solver-checked" or "proved (machine-checked)". Describe the arithmetic as "exact arithmetic".
 - "Formal verification" keeps the handbook definition.
 - An investigation MUST NOT be summarised as "formally verified data", or as "verified" without the property, artifact, evidence, assumptions and bounds (handbook reporting rule 1).
 - A contradiction MUST NOT be reported as an error by the publisher unless review confirmed it. Even then, state the contract and reading it rests on.
