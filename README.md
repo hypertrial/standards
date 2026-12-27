@@ -1,6 +1,6 @@
 # Hypertrial Standards
 
-**[Make command standard · v0.1.0](standards/make.md)** · [Annotated Makefile](examples/Makefile) · [Agent guide](AGENTS.md) · [Changes](CHANGELOG.md)
+**[Make command standard · v0.1.0](standards/make.md)** · **[Terminology standard · Unreleased](standards/terminology.md)** · [Annotated Makefile](examples/Makefile) · [Agent guide](AGENTS.md) · [Changes](CHANGELOG.md)
 
 Use the same commands to work in different repositories. Each project keeps its own tools and decides which capabilities apply. The [command standard](standards/make.md) defines what callers can expect.
 
@@ -52,8 +52,16 @@ Adjust the help instruction if your project uses an equivalent interface.
 
 The example uses `npm run --if-present=false` so a missing script always fails, even when npm is configured to skip it. In a disposable project where `make ci` passes, set `if-present=true` in `.npmrc` and remove the `lint` script from `package.json`. Run `make lint`, `make check` and `make ci` separately. Each must exit nonzero and identify the missing script.
 
+## Terminology standard
+
+The [terminology standard](standards/terminology.md) gives one word to each concept in a data investigation, which checks a dataset's stated numbers against its records. Add this to the project's README or AGENTS.md. No release tag includes the standard yet, so replace `<commit>` with a commit SHA. Pin a release tag once one exists.
+
+```markdown
+We follow the [Hypertrial terminology standard](https://github.com/hypertrial/standards/blob/<commit>/standards/terminology.md).
+```
+
 ## Releases
 
-Pin a release tag in project instructions. While the standard is at version 0.x, a minor release may change the contract. Patch releases clarify existing behavior. Review the [changelog](CHANGELOG.md) and update the pin deliberately.
+Pin a release tag in project instructions. While the Make standard is at version 0.x, a minor release may change its contract. The terminology standard is unreleased, so pin a commit. Patch releases clarify existing behavior. Review the [changelog](CHANGELOG.md) and update the pin deliberately.
 
 Released under the [MIT license](LICENSE).

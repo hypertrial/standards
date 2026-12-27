@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added the [terminology standard](standards/terminology.md): one canonical word for each concept in a data investigation, with rules for counting and for reporting results.
 - Fixed the npm example so missing required scripts fail their Make targets and dependent checks even when npm has `if-present=true` configured.
 - Clarified that projects may provide an optional `make dev` (or equivalent `run`/`serve`) extension for a long-running local development loop, outside the twelve core contracts and never part of validation gates.
 
