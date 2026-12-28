@@ -17,7 +17,7 @@ from markdown_it import MarkdownIt
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from shared.layout import copy_assets, hero, page  # noqa: E402
+from shared.layout import EXTERNAL, copy_assets, hero, page, version_link  # noqa: E402
 
 from build_index import render_index  # noqa: E402
 from standards_lib import parse_markdown, standard_versions  # noqa: E402
@@ -227,7 +227,7 @@ def build(out: Path = OUTPUT) -> None:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    copy_assets(out, "standards")
+    copy_assets(out, "standards", TAG)
     shutil.copyfile(HERE / "site.css", out / "standards.css")
     shutil.copyfile(HERE / "search.js", out / "search.js")
     for tag in releases:
@@ -272,7 +272,7 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
         version_links += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
         version_description = "Current Release" if tag == TAG else "Archived Release"
         home = (
-            f'<p class="std-release">{version_description} <strong>{tag}</strong> · <a href="https://github.com/hypertrial/standards/releases/tag/{tag}">View Release on GitHub</a> · <a href="/{tag}/standards.json">Machine-Readable Index</a></p>'
+            f'<p class="std-release">{version_description} · {version_link("standards", tag)} · <a href="https://github.com/hypertrial/standards/releases/tag/{tag}">View Release on GitHub</a> · <a href="/{tag}/standards.json">Machine-Readable Index</a></p>'
             + search(prefix)
             + '<section class="lab-section" id="standards"><h2>Standards</h2><p class="lede">Each standard sets out its requirements, terms and acceptance checks.</p>'
             f'<div class="lab-card std-catalog"><ul class="std-list">{site_links}</ul></div></section>'
@@ -309,7 +309,7 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
             contents = f'<details class="std-toc"><summary>On This Page</summary><nav aria-label="On This Page"><ul>{toc}</ul></nav></details>'
             document = document.replace("</h1>", "</h1>" + contents, 1)
             content = (
-                f'<div class="std-detail"><p class="std-back"><a href="{home_path}">← All Standards</a> · {tag}</p>'
+                f'<div class="std-detail"><p class="std-back"><a href="{home_path}">← All Standards</a> · {version_link("standards", tag)} · <a href="https://github.com/hypertrial/standards" {EXTERNAL}>View on GitHub</a></p>'
                 f'<div class="std-layout">{sidebar}<article class="std-article">'
                 f"{document}</article></div></div>"
             )
