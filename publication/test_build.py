@@ -70,7 +70,22 @@ class StandardsWebsiteTests(unittest.TestCase):
                 parsed.feed(document.read_text(encoding="utf-8"))
                 self.assertEqual(len(parsed.ids), len(set(parsed.ids)), document)
                 self.assertTrue(set(entry["anchors"]).issubset(parsed.ids), document)
-        self.assertTrue((self.site / "v1.0.0" / "examples" / "Makefile").is_file())
+        for prefix in ("", "v1.0.0"):
+            root = self.site / prefix
+            for source, target in (
+                ("examples/Makefile", "examples/Makefile.txt"),
+                ("LICENSE", "LICENSE.txt"),
+            ):
+                published = root / target
+                expected = (build.RELEASE / source).read_bytes()
+                self.assertEqual(
+                    hashlib.sha256(published.read_bytes()).digest(),
+                    hashlib.sha256(expected).digest(),
+                )
+                self.assertFalse((root / source).exists(), source)
+        homepage = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/v1.0.0/examples/Makefile.txt" download="Makefile"', homepage)
+        self.assertIn('href="/v1.0.0/LICENSE.txt"', homepage)
 
     def test_every_local_document_link_and_fragment_exists(self) -> None:
         for source in self.site.rglob("*.html"):

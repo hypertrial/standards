@@ -197,9 +197,9 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
             + "<section><h2>Standards</h2><p>Each standard sets out its requirements, terms and acceptance checks.</p>"
             f'<ul class="std-list">{site_links}</ul></section>'
             "<section><h2>Templates and Examples</h2><p>Use these files to apply the standards in your own work.</p>"
-            f'<ul class="std-list">{templates}<li><a href="/{tag}/examples/Makefile" download>Annotated Makefile</a></li></ul></section>'
+            f'<ul class="std-list">{templates}<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul></section>'
             f"<section><h2>Versions</h2><p>{version_links}</p>"
-            f'<p>Released under the <a href="/{tag}/LICENSE">MIT license</a>.</p></section>'
+            f'<p>Released under the <a href="/{tag}/LICENSE.txt">MIT license</a>.</p></section>'
         )
         extra = assets + ('<script src="/search.js" defer></script>' if tag == TAG else "")
         write(
@@ -253,8 +253,8 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
             (root / "templates").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(file, root / "templates" / file.name)
         (root / "examples").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(release / "examples" / "Makefile", root / "examples" / "Makefile")
-        shutil.copyfile(release / "LICENSE", root / "LICENSE")
+        shutil.copyfile(release / "examples" / "Makefile", root / "examples" / "Makefile.txt")
+        shutil.copyfile(release / "LICENSE", root / "LICENSE.txt")
         write(root / "standards.json", index_text)
     if tag == TAG:
         write(out / "search-index.json", json.dumps(search_entries, ensure_ascii=False))
