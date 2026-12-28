@@ -136,11 +136,26 @@ class StandardsWebsiteTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "visible version"):
                     build.checked_release()
 
+    def test_display_labels_preserve_release_headings_and_anchors(self) -> None:
+        source = (build.RELEASE / "standards" / "make.md").read_text(encoding="utf-8")
+        rendered, headings = build.render_document(source)
+        self.assertIn('<h1 id="make-command-standard">Make Command Standard</h1>', rendered)
+        self.assertIn('<h2 id="acceptance-checks">Acceptance Checks</h2>', rendered)
+        self.assertIn(("Acceptance Checks", "acceptance-checks", 2), headings)
+        self.assertIn("## Acceptance checks", source)
+        homepage = (self.site / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="#standard-search"', homepage)
+        self.assertIn('id="standard-search"', homepage)
+        self.assertIn('>Claims and Evidence</a>', homepage)
+        detail = (self.site / "claims-and-evidence" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('>Claims and Evidence Standard</h1>', detail)
+        self.assertIn('<summary>On This Page</summary>', detail)
+
     def test_wide_tables_and_code_are_keyboard_scrollable(self) -> None:
         text = "# Test standard\n\n| Header | Header |\n| --- | --- |\n| One | Two |\n\n```\ncode\n```\n"
         rendered, _ = build.render_document(text)
-        self.assertIn('role="region" tabindex="0" aria-label="Scrollable table"', rendered)
-        self.assertIn('<pre tabindex="0" aria-label="Code example">', rendered)
+        self.assertIn('role="region" tabindex="0" aria-label="Scrollable Table"', rendered)
+        self.assertIn('<pre tabindex="0" aria-label="Code Example">', rendered)
 
     def test_index_links_use_the_edition_being_viewed(self) -> None:
         current = (self.site / "index.html").read_text(encoding="utf-8")
@@ -166,6 +181,11 @@ class StandardsWebsiteTests(unittest.TestCase):
                 standard.write_text(
                     standard.read_text().replace("v1.0.0", "v0.9.0"), encoding="utf-8"
                 )
+            renamed = older / "standards" / "make.md"
+            renamed.write_text(
+                renamed.read_text().replace("# Make command standard", "# Build command standard", 1),
+                encoding="utf-8",
+            )
             change = older / "CHANGELOG.md"
             change.write_text(change.read_text().replace("v1.0.0", "v0.9.0"), encoding="utf-8")
             files = {
@@ -187,6 +207,17 @@ class StandardsWebsiteTests(unittest.TestCase):
             self.assertIn('href="/v0.9.0/"', (output / "index.html").read_text())
             self.assertIn('href="/v0.9.0/make/"', (output / "v0.9.0" / "index.html").read_text())
             self.assertIn('href="/make/"', (output / "index.html").read_text())
+            older_home = (output / "v0.9.0" / "index.html").read_text()
+            self.assertIn('>Archived Release <', older_home)
+            self.assertIn('>Build command standard</a>', older_home)
+            self.assertIn('data-search-index="/v0.9.0/search-index.json"', older_home)
+            older_page = (output / "v0.9.0" / "make" / "index.html").read_text()
+            self.assertIn('<title>Build command standard | Hypertrial Labs</title>', older_page)
+            older_index = json.loads((output / "v0.9.0" / "search-index.json").read_text())
+            make_entry = next(item for item in older_index if item["url"] == "/v0.9.0/make/")
+            self.assertEqual(make_entry["title"], "Build command standard")
+            self.assertIn("v0.9.0", make_entry["text"])
+            self.assertNotIn("v1.0.0", make_entry["text"])
 
     def test_source_links_stay_on_version_and_unsafe_input_is_rejected(self) -> None:
         content, headings = build.render_document(

@@ -11,13 +11,13 @@
     const query = input.value.trim().toLocaleLowerCase();
     results.replaceChildren();
     if (!query) {
-      status.textContent = 'Enter a word or phrase to search.';
+      status.textContent = 'Enter a word or phrase to search';
       return;
     }
     status.textContent = 'Searching…';
     try {
       if (!entriesPromise) {
-        entriesPromise = fetch('/search-index.json')
+        entriesPromise = fetch(input.dataset.searchIndex)
           .then(response => {
             if (!response.ok) throw new Error('Search index unavailable');
             return response.json();
@@ -38,9 +38,9 @@
         li.append(a);
         results.append(li);
       }
-      status.textContent = matches.length === 1 ? '1 standard found.' : `${matches.length} standards found.`;
+      status.textContent = matches.length === 1 ? '1 standard found' : `${matches.length} standards found`;
     } catch {
-      if (request === sequence) status.textContent = 'Search is unavailable. Use the standards list below.';
+      if (request === sequence) status.textContent = 'Search is unavailable. Use the standards list below';
     }
   }
   input.addEventListener('input', search);
