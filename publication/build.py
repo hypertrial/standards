@@ -17,7 +17,7 @@ from markdown_it import MarkdownIt
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from shared.layout import copy_assets, page  # noqa: E402
+from shared.layout import copy_assets, hero, page  # noqa: E402
 
 from build_index import render_index  # noqa: E402
 from standards_lib import parse_markdown, standard_versions  # noqa: E402
@@ -27,6 +27,81 @@ RELEASE = HERE / "releases" / TAG
 MANIFEST = HERE / "releases" / f"{TAG}.json"
 OUTPUT = ROOT / "dist" / "site"
 BASE_URL = "https://standards.hypertrial.ai"
+
+# Display copy is independent of the immutable release text and its GitHub anchors.
+HEADING_LABELS = {
+    "Make command standard": "Make Command Standard",
+    "Evidence records standard": "Evidence Records Standard",
+    "Reporting standard": "Reporting Standard",
+    "Environments standard": "Environments Standard",
+    "Terminology standard": "Terminology Standard",
+    "Repository layout standard": "Repository Layout Standard",
+    "Claims and evidence standard": "Claims and Evidence Standard",
+    "Review standard": "Review Standard",
+    "Version control standard": "Version Control Standard",
+    "Continuous integration standard": "Continuous Integration Standard",
+    "Documentation standard": "Documentation Standard",
+    "Release standard": "Release Standard",
+    "Execution and results": "Execution and Results",
+    "Acceptance checks": "Acceptance Checks",
+    "What a record binds to": "What a Record Binds To",
+    "Reporting rules": "Reporting Rules",
+    "Distinctions commonly confused": "Distinctions Commonly Confused",
+    "Defaults when the request is vague": "Defaults When the Request Is Vague",
+    "Declared platforms, shell and tool versions": "Declared Platforms, Shell and Tool Versions",
+    "Dependency pinning": "Dependency Pinning",
+    "Secrets and generated files": "Secrets and Generated Files",
+    "Services and credentials": "Services and Credentials",
+    "Setting up": "Setting Up",
+    "What is claimed": "What Is Claimed",
+    "What it is claimed about": "What It Is Claimed About",
+    "What comes out": "What Comes Out",
+    "Words that change meaning": "Words That Change Meaning",
+    "Describing the method and results": "Describing the Method and Results",
+    "Required root files": "Required Root Files",
+    "Stable paths for published material": "Stable Paths for Published Material",
+    "Verification claims": "Verification Claims",
+    "Evidence kinds": "Evidence Kinds",
+    "Check results": "Check Results",
+    "Solver outcomes": "Solver Outcomes",
+    "Verification plan": "Verification Plan",
+    "Review record": "Review Record",
+    "Material fixes": "Material Fixes",
+    "Material claims": "Material Claims",
+    "Unresolved disagreement": "Unresolved Disagreement",
+    "Default branch health": "Default Branch Health",
+    "Commit content and messages": "Commit Content and Messages",
+    "Identifying the revision under review": "Identifying the Revision Under Review",
+    "Tags are immutable": "Tags Are Immutable",
+    "Changes that invalidate evidence": "Changes That Invalidate Evidence",
+    "Gates run on the candidate revision": "Gates Run on the Candidate Revision",
+    "Local and hosted parity": "Local and Hosted Parity",
+    "Missing or inconclusive required checks fail": "Missing or Inconclusive Required Checks Fail",
+    "Hosted-only prerequisites": "Hosted-Only Prerequisites",
+    "Conservative selection of affected checks": "Conservative Selection of Affected Checks",
+    "README contents": "README Contents",
+    "Agent instructions contents": "Agent Instructions Contents",
+    "One canonical page per topic": "One Canonical Page per Topic",
+    "Owners and reopening": "Owners and Reopening",
+    "Semantic versioning": "Semantic Versioning",
+    "Release decision record": "Release Decision Record",
+    "Deployment scope and health criteria": "Deployment Scope and Health Criteria",
+}
+
+STANDARD_LABELS = {
+    "Claims and evidence standard": "Claims and Evidence",
+    "Continuous integration standard": "Continuous Integration",
+    "Documentation standard": "Documentation",
+    "Environments standard": "Environments",
+    "Evidence records standard": "Evidence Records",
+    "Make command standard": "Make Command",
+    "Release standard": "Release",
+    "Reporting standard": "Reporting",
+    "Repository layout standard": "Repository Layout",
+    "Review standard": "Review",
+    "Terminology standard": "Terminology",
+    "Version control standard": "Version Control",
+}
 
 
 def digest(data: bytes) -> str:
@@ -106,6 +181,11 @@ def render_document(text: str, tag: str = TAG) -> tuple[str, list[tuple[str, str
         raise ValueError("Markdown headings disagree with the release index")
     for token, heading in zip(rendered_headings, headings, strict=True):
         token.attrSet("id", heading.slug)
+        label = HEADING_LABELS.get(heading.text)
+        if label:
+            inline = tokens[tokens.index(token) + 1]
+            if inline.children and len(inline.children) == 1 and inline.children[0].type == "text":
+                inline.children[0].content = label
     for token in tokens:
         if token.children:
             for child in token.children:
@@ -114,12 +194,12 @@ def render_document(text: str, tag: str = TAG) -> tuple[str, list[tuple[str, str
     rendered = markdown.renderer.render(tokens, markdown.options, {})
     rendered = rendered.replace(
         "<table>",
-        '<p class="std-scroll-hint">Scroll horizontally to read the full table.</p>'
+        '<p class="std-scroll-hint">Scroll horizontally to read the full table</p>'
         '<div class="std-table-scroll" role="region" tabindex="0" '
-        'aria-label="Scrollable table"><table>',
+        'aria-label="Scrollable Table"><table>',
     ).replace("</table>", "</table></div>")
-    rendered = rendered.replace("<pre><code", '<pre tabindex="0" aria-label="Code example"><code')
-    return rendered, [(h.text, h.slug, h.level) for h in headings if h.level in (2, 3)]
+    rendered = rendered.replace("<pre><code", '<pre tabindex="0" aria-label="Code Example"><code')
+    return rendered, [(HEADING_LABELS.get(h.text, h.text), h.slug, h.level) for h in headings if h.level in (2, 3)]
 
 
 def write(path: Path, content: str) -> None:
@@ -162,23 +242,26 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
     if not documents:
         raise ValueError(f"No standards found in {tag}")
     assets = '<link rel="stylesheet" href="/standards.css">'
-    search = (
-        '<section class="std-search" aria-labelledby="search-heading">'
-        '<h2 id="search-heading">Search the Standards</h2>'
-        '<label for="standard-search">Search headings and text</label>'
-        '<input id="standard-search" type="search" placeholder="Search the standards" autocomplete="off">'
-        '<p id="search-status" role="status" aria-live="polite">Enter a word or phrase to search.</p>'
-        '<ul id="search-results" class="std-results"></ul>'
-        "<noscript><p>Search requires JavaScript. Browse the list of standards below.</p></noscript>"
-        "</section>"
-    )
-    search_entries = []
+
+    def search(prefix: str) -> str:
+        return (
+            '<section class="std-search" aria-labelledby="search-heading">'
+            '<h2 id="search-heading">Search the Standards</h2>'
+            '<label for="standard-search">Search Headings and Text</label>'
+            f'<input id="standard-search" type="search" placeholder="Search the Standards" autocomplete="off" data-search-index="{prefix}/search-index.json">'
+            '<p id="search-status" role="status" aria-live="polite">Enter a word or phrase to search</p>'
+            '<ul id="search-results" class="std-results"></ul>'
+            "<noscript><p>Search requires JavaScript. Browse the list of standards below.</p></noscript>"
+            "</section>"
+        )
+
     variants = (False, True) if tag == TAG else (True,)
     for versioned in variants:
         prefix = f"/{tag}" if versioned else ""
         home_path = f"{prefix}/"
+        search_entries = []
         site_links = "".join(
-            f'<li><a href="{prefix}/{html.escape(item["id"])}/">{html.escape(item["title"])}</a></li>'
+            f'<li><a href="{prefix}/{html.escape(item["id"])}/">{html.escape(STANDARD_LABELS.get(item["title"], item["title"]))}</a></li>'
             for item in documents
         )
         templates = "".join(
@@ -186,32 +269,30 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
             for p in sorted((release / "templates").glob("*.md"))
         )
         version_links = " · ".join(f'<a href="/{version}/">{version}</a>' for version in releases)
-        version_links += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make standard archive)</a>'
-        version_description = "Current release" if tag == TAG else "Archived release"
+        version_links += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
+        version_description = "Current Release" if tag == TAG else "Archived Release"
         home = (
-            '<div class="std-intro"><p class="eyebrow">Hypertrial Labs · Open Source</p>'
-            "<h1>Hypertrial Standards</h1>"
-            '<p class="lede">Clear engineering standards for people and AI agents building reliable software.</p>'
-            f'<p>{version_description} <strong>{tag}</strong> · <a href="https://github.com/hypertrial/standards/releases/tag/{tag}">View release on GitHub</a> · <a href="/{tag}/standards.json">Machine-readable index</a></p></div>'
-            + (search if tag == TAG else "")
-            + "<section><h2>Standards</h2><p>Each standard sets out its requirements, terms and acceptance checks.</p>"
-            f'<ul class="std-list">{site_links}</ul></section>'
-            "<section><h2>Templates and Examples</h2><p>Use these files to apply the standards in your own work.</p>"
-            f'<ul class="std-list">{templates}<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul></section>'
-            f"<section><h2>Versions</h2><p>{version_links}</p>"
+            f'<p class="std-release">{version_description} <strong>{tag}</strong> · <a href="https://github.com/hypertrial/standards/releases/tag/{tag}">View Release on GitHub</a> · <a href="/{tag}/standards.json">Machine-Readable Index</a></p>'
+            + search(prefix)
+            + '<section class="lab-section" id="standards"><h2>Standards</h2><p class="lede">Each standard sets out its requirements, terms and acceptance checks.</p>'
+            f'<div class="lab-card std-catalog"><ul class="std-list">{site_links}</ul></div></section>'
+            '<section class="lab-section"><h2>Templates and Examples</h2><p class="lede">Use these files to apply the standards in your own work.</p>'
+            f'<div class="lab-card std-resources"><ul class="std-list">{templates}<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul></div></section>'
+            f'<section class="lab-section"><h2>Versions</h2><p>{version_links}</p>'
             f'<p>Released under the <a href="/{tag}/LICENSE.txt">MIT license</a>.</p></section>'
         )
-        extra = assets + ('<script src="/search.js" defer></script>' if tag == TAG else "")
+        extra = assets + '<script src="/search.js" defer></script>'
         write(
             out / prefix.lstrip("/") / "index.html",
             page(
                 "standards",
-                "Hypertrial Standards",
+                "Engineering Standards",
                 "Engineering standards for people and AI agents.",
                 home_path,
                 home,
                 version=tag,
                 extra_head=extra,
+                hero=hero("Engineering Standards", "Clear engineering standards for people and AI agents building reliable software.", "Search Standards", "#standard-search", "View on GitHub", "https://github.com/hypertrial/standards"),
             ),
         )
         for item in documents:
@@ -223,21 +304,20 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
                 for title, anchor, level in headings
             )
             sidebar = (
-                f'<aside class="std-sidebar"><nav aria-label="Standards"><h2>Standards</h2><ul>{site_links}</ul></nav></aside>'
                 f'<details class="std-mobile-nav"><summary>Browse Standards</summary><nav aria-label="Standards"><ul>{site_links}</ul></nav></details>'
             )
-            contents = f'<nav class="std-toc" aria-label="On this page"><h2>On This Page</h2><ul>{toc}</ul></nav>'
+            contents = f'<details class="std-toc"><summary>On This Page</summary><nav aria-label="On This Page"><ul>{toc}</ul></nav></details>'
             document = document.replace("</h1>", "</h1>" + contents, 1)
             content = (
-                f'<p class="std-back"><a href="{home_path}">← All standards</a> · {tag}</p>'
+                f'<div class="std-detail"><p class="std-back"><a href="{home_path}">← All Standards</a> · {tag}</p>'
                 f'<div class="std-layout">{sidebar}<article class="std-article">'
-                f"{document}</article></div>"
+                f"{document}</article></div></div>"
             )
             write(
                 out / prefix.lstrip("/") / slug / "index.html",
                 page(
                     "standards",
-                    item["title"],
+                    STANDARD_LABELS.get(item["title"], item["title"]),
                     f"{item['title']} for Hypertrial projects.",
                     f"{prefix}/{slug}/",
                     content,
@@ -245,8 +325,8 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
                     extra_head=assets,
                 ),
             )
-            if versioned and tag == TAG:
-                search_entries.append({"title": item["title"], "url": f"/{slug}/", "text": text})
+            search_entries.append({"title": STANDARD_LABELS.get(item["title"], item["title"]), "url": f"{prefix}/{slug}/", "text": text})
+        write(out / prefix.lstrip("/") / "search-index.json", json.dumps(search_entries, ensure_ascii=False))
     for prefix in ["", tag] if tag == TAG else [tag]:
         root = out / prefix
         for file in sorted((release / "templates").glob("*.md")):
@@ -256,8 +336,6 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
         shutil.copyfile(release / "examples" / "Makefile", root / "examples" / "Makefile.txt")
         shutil.copyfile(release / "LICENSE", root / "LICENSE.txt")
         write(root / "standards.json", index_text)
-    if tag == TAG:
-        write(out / "search-index.json", json.dumps(search_entries, ensure_ascii=False))
 
 
 if __name__ == "__main__":
