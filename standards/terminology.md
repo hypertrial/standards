@@ -1,6 +1,6 @@
 # Terminology standard
 
-**Hypertrial Standards · Unreleased**
+**Hypertrial Standards · v1.0.0**
 
 This standard fixes one word for each concept in a data investigation. A data investigation checks a published dataset's stated numbers against its own records with exact arithmetic and replayable evidence and, where the contract declares it, a solver or a proof checker.
 
@@ -17,7 +17,8 @@ This standard fixes one word for each concept in a data investigation. A data in
 ## Precedence
 
 - This standard governs data-investigation terms.
-- The Hypertrial handbook at a pinned commit governs general assurance terms: [specification, property, invariant and formal verification](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/01-claims-and-specifications.md), [evidence kinds](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/AGENTS.md) and [check results](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/chapters/02-assurance-operating-model.md).
+- [Claims and evidence](claims-and-evidence.md) governs general assurance terms: specification, property, invariant, verification claim, evidence kinds, check results and formal verification.
+- [Reporting](reporting.md) governs how results are reported, and [review](review.md) governs independent review.
 - [Bettong v2.0.0](https://github.com/hypertrial/bettong/tree/v2.0.0) field and enum names are the reference spelling for the terms it implements.
 
 ## Terms
@@ -38,7 +39,7 @@ This standard fixes one word for each concept in a data investigation. A data in
 
 | Term | Definition | Do not use for this |
 | --- | --- | --- |
-| **property** | The handbook's general term, "one checkable claim about behavior"; a claim is a property of a dataset. | |
+| [property](claims-and-evidence.md) | The general term defined in claims and evidence; a claim is a property of a dataset. | |
 | **claim** | A property declared in the contract that must hold for every unit of a population. | One evaluated item, which is a pair. |
 | **rule** | The relation a claim states, saying how a reported value follows from records; a project MAY give a rule an identifier. | |
 | **reading** | One permitted way to read the source inside a claim. | interpretation policy, scenario, treatment, convention. A single measured value is a "measurement". |
@@ -60,6 +61,11 @@ This standard fixes one word for each concept in a data investigation. A data in
 
 A **verdict**, the result of deciding a pair, has exactly six uppercase values. The last four decide nothing and MUST NOT be recorded as one another; totals MAY group them only if the per-verdict counts are also given.
 
+| Term | Definition |
+| --- | --- |
+| **verdict** | The result of deciding a pair, one of six uppercase values. |
+| **status** | Any other documented per-pair outcome word, which is not a verdict. |
+
 | Verdict | Meaning |
 | --- | --- |
 | `SAT` | The reported values are compatible with the records. |
@@ -74,7 +80,7 @@ Any other per-pair outcome word, such as a review queue or not-applicable marker
 | Term | Definition | Do not use for this |
 | --- | --- | --- |
 | **contradiction** | A pair whose verdict is `UNSAT`, which is a result under the contract and not yet a conclusion about the publisher. | discrepancy, mismatch, conflict, incompatible, different, defect, anomaly |
-| **review** | Independent examination of contradictions by someone other than the author, operator and attesting verifier (Bettong's falsifier; [handbook chapter 19](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/guide/chapters/19-independent-review.md)). | |
+| **review** | Independent examination of contradictions by someone other than the author, operator and attesting verifier (Bettong's falsifier; [review standard](review.md)). | |
 | **finding** | The reviewer's recorded classification of a review entry or rule. | |
 | **confirmed contradiction** | A contradiction examined in review, with the finding `rule-holds` (or a project's documented equivalent) and no uncleared blocking finding; a finding on a group does not confirm members that were not examined. | verified, corroborated or validated contradiction |
 
@@ -106,11 +112,11 @@ Review examines only selected contradictions. One that was not examined is not c
 
 | Word | Ruling |
 | --- | --- |
-| **check** | Something run with a result of pass, fail, error, inconclusive or not run, as in the handbook, or the `make check` target. It MUST NOT mean a claim or a pair. Bettong's contract field `check` names a claim's decision method and keeps its name. |
+| **check** | Something run with a result of pass, fail, error, inconclusive or not run, as in [claims and evidence](claims-and-evidence.md), or the `make check` target. It MUST NOT mean a claim or a pair. Bettong's contract field `check` names a claim's decision method and keeps its name. |
 | **sat / unsat** | An uppercase verdict describes the pair; `UNSAT` means the reported values contradict the records under every reading that counts. Lowercase is raw solver output, as the solver prints it, and its meaning depends on the encoding. When quoting it, state how the formula relates to the artifact and claim. |
-| **claim / verification claim** | The handbook's **verification claim** is the full statement of property, artifact and revision, evidence method, assumptions and bounds; use both words for that sense. |
-| **record** | A data row. A stored result is an "evidence record". |
-| **candidate** | A publication built from the evidence and not yet promoted. For the handbook sense, write "candidate counterexample" in full. |
+| **claim / verification claim** | The **verification claim** is the full statement of property, artifact and revision, evidence method, assumptions and bounds, as [defined in claims and evidence](claims-and-evidence.md#verification-claims); use both words for that sense. |
+| **record** | A data row. A stored result is an "evidence record" ([evidence records](evidence-records.md)). |
+| **candidate** | A publication built from the evidence and not yet promoted. For a satisfying model not yet reproduced on the artifact, write "candidate counterexample" in full ([reporting](reporting.md)). |
 
 ## Counting
 
@@ -124,9 +130,9 @@ For example, if one claim covers 100 units and a second covers 40 of them, there
 
 ## Describing the method and results
 
-- Name the evidence kind with the [handbook's names](https://github.com/hypertrial/handbook/blob/db3c27fb6ea5cc5eafa66849d54e4b26d3237756/AGENTS.md), such as "solver-checked" or "proved (machine-checked)". Describe the arithmetic as "exact arithmetic".
-- "Formal verification" keeps the handbook definition.
-- An investigation MUST NOT be summarised as "formally verified data", or as "verified" without the property, artifact, evidence, assumptions and bounds (handbook reporting rule 1).
+- Name the evidence kind with the [claims and evidence names](claims-and-evidence.md#evidence-kinds), such as "solver-checked" or "proved (machine-checked)". Describe the arithmetic as "exact arithmetic".
+- "Formal verification" keeps its definition in [claims and evidence](claims-and-evidence.md).
+- An investigation MUST NOT be summarised as "formally verified data", or as "verified" without the property, artifact, evidence, assumptions and bounds ([reporting rule 1](reporting.md#reporting-rules)).
 - A contradiction MUST NOT be reported as an error by the publisher unless review confirmed it. Even then, state the contract and reading it rests on.
 
 ## Acceptance checks

@@ -1,6 +1,6 @@
 # Make command standard
 
-**Hypertrial Standards · v0.1.0**
+**Hypertrial Standards · v1.0.0**
 
 This document defines a repository interface for people, agents and continuous integration (CI). The same target has the same purpose across projects. The implementation can use any native toolchain.
 
@@ -51,6 +51,17 @@ If provided, an extension target MUST:
 3. **Share work.** Local and hosted checks SHOULD use the same native commands. A single invocation SHOULD run a shared check once. Express dependencies between targets explicitly, including any artifacts a check reads. Separate invocations may repeat work.
 4. **Verify the right claim.** Document each claim, its acceptance criterion and the check that evaluates it. Reuse a prior result only when its revision, contract, inputs, configuration, relevant tool versions, execution environment (including platform and architecture) and assumptions still match. Otherwise rerun the affected check. A passing command alone does not authorize a release.
 5. **Preserve failures.** A failed check or execution error MUST return a nonzero exit status. An unavailable, unimplemented, unrun or inconclusive required check MUST also return nonzero through every gate that requires it. A required suite that discovers no tests has not established a pass. Optional skips MUST be reported explicitly with a reason. Keep the original result when recording an exception.
+
+## Terms
+
+| Term | Definition |
+| --- | --- |
+| **core target** | One of the twelve command names in the Commands table. |
+| **extension** | An optional target outside the twelve core contracts, such as `make dev`. |
+| **documented equivalent** | A project's own interface that meets a core contract in place of the named target, with its reason recorded. |
+| **applicable capability** | A capability the project depends on for its declared work, so its command is required. |
+| **disposable output** | A file or directory that a command may create and that `make clean` may remove, as documented. |
+| **gate** | An automated aggregate, such as `make ci`, that passes only when every required check it runs passes. |
 
 ## Acceptance checks
 
