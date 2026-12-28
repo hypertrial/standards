@@ -101,3 +101,7 @@ The Hypertrial handbook repository (`hypertrial/handbook`) is a glossary derived
 Editing rules for this repository are in [AGENTS.md](AGENTS.md).
 
 Released under the [MIT license](LICENSE).
+
+## Static website
+
+The public website renders the approved release snapshot in `publication/releases/`. The version manifest pins each file and the published index checksum. Run `make setup` once, then `make site-build` to write the static site to `dist/site/`. `make site-test` builds in temporary directories and checks its release inventory, routes, headings, links and reproducibility. Both use the pinned renderer in `requirements-dev.txt`. The existing `make build` still writes `dist/standards.json`. To publish a new edition, add a verified release snapshot and update the selected version and manifest through a reviewed change. Do not edit past snapshots.
