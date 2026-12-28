@@ -1,0 +1,8 @@
+# Pinned development tools for `make setup`. Exact versions; change them deliberately.
+ast_serialize==0.13.1
+librt==0.17.0
+mypy==2.5.0
+mypy_extensions==1.2.0
+pathspec==1.1.1
+ruff==0.17.8
+typing_extensions==4.16.0
