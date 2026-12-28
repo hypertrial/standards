@@ -2,7 +2,7 @@
 .std-search { margin-top: clamp(2.5rem, 5vw, 4rem); padding: clamp(1.5rem, 3vw, 2rem); background: var(--ice); border: 1px solid var(--rule); border-radius: .75rem; }
 .std-search h2 { margin-top: 0; }
 .std-search label { display: block; font-weight: 600; margin-bottom: .5rem; }
-.std-search input { scroll-margin-top: min(100vh - 4.5rem, var(--header-height) + 9rem); font: inherit; color: var(--ink); background: white; border: 1px solid var(--muted); border-radius: .375rem; width: min(100%, 38rem); padding: .8rem 1rem; }
+.std-search input { scroll-margin-top: min(100vh - 4.5rem, var(--header-height) + 12rem); font: inherit; color: var(--ink); background: white; border: 1px solid var(--muted); border-radius: .375rem; width: min(100%, 38rem); padding: .8rem 1rem; }
 /* Keep the label and field together when a landscape keyboard leaves little space. */
 @media (max-height: 15rem) {
   .std-search h2 { display: none; }
