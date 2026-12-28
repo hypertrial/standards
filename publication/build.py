@@ -245,13 +245,13 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
 
     def search(prefix: str) -> str:
         return (
-            '<section class="std-search" aria-labelledby="search-heading">'
+            '<section class="std-search" id="search-panel" hidden aria-labelledby="search-heading">'
             '<h2 id="search-heading">Search the Standards</h2>'
             '<label for="standard-search">Search Headings and Text</label>'
             f'<input id="standard-search" type="search" placeholder="Search the Standards" autocomplete="off" data-search-index="{prefix}/search-index.json">'
             '<p id="search-status" role="status" aria-live="polite">Enter a word or phrase to search</p>'
             '<ul id="search-results" class="std-results"></ul>'
-            "<noscript><p>Search requires JavaScript. Browse the list of standards below.</p></noscript>"
+            '<button type="button" id="retry-search" hidden>Try Again</button>'
             "</section>"
         )
 
@@ -292,7 +292,7 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
                 home,
                 version=tag,
                 extra_head=extra,
-                hero=hero("Engineering Standards", "Clear engineering standards for people and AI agents building reliable software.", "Search Standards", "#standard-search", "View on GitHub", "https://github.com/hypertrial/standards"),
+                hero=hero("Engineering Standards", "Clear engineering standards for people and AI agents building reliable software.", "Browse Standards", "#standards", "View on GitHub", "https://github.com/hypertrial/standards"),
             ),
         )
         for item in documents:

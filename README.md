@@ -104,4 +104,6 @@ Released under the [MIT license](LICENSE).
 
 ## Static website
 
+Without JavaScript, Browse Standards links directly to the document list. With JavaScript, Search Standards focuses a search field that loads the current edition’s index on demand. If the index fails to load or contains invalid data, Try Again repeats the request with the same query. Run `node publication/test-search.cjs` for search recovery and concurrency checks and follow the [browser checks](publication/README.md) for the generated site.
+
 The public website renders the approved release snapshot in `publication/releases/`. The version manifest pins each file and the published index checksum. Run `make setup` once, then `make site-build` to write the static site to `dist/site/`. `make site-test` builds in temporary directories and checks its release inventory, routes, headings, links and reproducibility. Both use the pinned renderer in `requirements-dev.txt`. The existing `make build` still writes `dist/standards.json`. To publish a new edition, add a verified release snapshot and update the selected version and manifest through a reviewed change. Do not edit past snapshots.
