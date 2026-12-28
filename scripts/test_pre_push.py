@@ -96,6 +96,32 @@ class PrePushHookTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.make_calls(), ["ci"])
 
+    def test_annotated_tag_on_head_runs_make_ci(self) -> None:
+        self._git(
+            "-c",
+            "user.name=Hook Test",
+            "-c",
+            "user.email=hook-test@example.invalid",
+            "tag",
+            "-a",
+            "v9.9.9",
+            "-m",
+            "release",
+        )
+        tag_sha = self._git("rev-parse", "refs/tags/v9.9.9").strip()
+        self.assertNotEqual(tag_sha, self._head())
+        result = self.run_hook(self.push_line(tag_sha, "refs/tags/v9.9.9"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.make_calls(), ["ci"])
+
+    def test_unterminated_line_is_still_gated(self) -> None:
+        line = self.push_line(self.first_sha).rstrip("\n")
+        (self.work / "README.md").write_text("two\n", encoding="utf-8")
+        self._commit("second")
+        result = self.run_hook(line)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.make_calls(), [])
+
     def test_dirty_tree_fails_and_does_not_run_make(self) -> None:
         (self.work / "untracked.txt").write_text("draft\n", encoding="utf-8")
         result = self.run_hook(self.push_line(self._head()))
