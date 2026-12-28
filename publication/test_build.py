@@ -1,0 +1,211 @@
+"""Verify the released documents and generated website independently of the live site."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import unquote, urlsplit
+
+import build
+
+
+class Links(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[str] = []
+        self.ids: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if attributes.get("id"):
+            self.ids.append(attributes["id"] or "")
+        if tag in ("a", "link", "script"):
+            target = attributes.get("href") or attributes.get("src")
+            if target:
+                self.links.append(target)
+
+
+class StandardsWebsiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.site = Path(cls.tmp.name) / "site"
+        build.build(cls.site)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.tmp.cleanup()
+
+    def test_release_snapshot_is_rejected_if_a_file_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            altered = Path(temp) / "release"
+            shutil.copytree(build.RELEASE, altered)
+            with (altered / "standards" / "make.md").open("a", encoding="utf-8") as file:
+                file.write("\nChanged\n")
+            with patch.object(build, "RELEASE", altered):
+                with self.assertRaisesRegex(ValueError, "checksum"):
+                    build.checked_release()
+
+    def test_index_matches_the_approved_release(self) -> None:
+        index = (self.site / "v1.0.0" / "standards.json").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(index).hexdigest(),
+            "c407cab1ad661d43645e5b5980584fe093a08d93e9cc1ba61a0eac268b58fd52",
+        )
+        self.assertEqual((self.site / "standards.json").read_bytes(), index)
+        entries = json.loads(index)["standards"]
+        self.assertEqual(len(entries), 12)
+        self.assertEqual(len(list((self.site / "v1.0.0" / "templates").glob("*.md"))), 4)
+        for entry in entries:
+            for prefix in ("", "v1.0.0"):
+                document = self.site / prefix / entry["id"] / "index.html"
+                self.assertTrue(document.is_file(), document)
+                parsed = Links()
+                parsed.feed(document.read_text(encoding="utf-8"))
+                self.assertEqual(len(parsed.ids), len(set(parsed.ids)), document)
+                self.assertTrue(set(entry["anchors"]).issubset(parsed.ids), document)
+        self.assertTrue((self.site / "v1.0.0" / "examples" / "Makefile").is_file())
+
+    def test_every_local_document_link_and_fragment_exists(self) -> None:
+        for source in self.site.rglob("*.html"):
+            parsed = Links()
+            parsed.feed(source.read_text(encoding="utf-8"))
+            for href in parsed.links:
+                url = urlsplit(href)
+                if url.scheme or url.netloc:
+                    continue
+                if url.path.startswith("/"):
+                    target = self.site / url.path.lstrip("/")
+                else:
+                    target = source.parent / url.path
+                if target.is_dir():
+                    target /= "index.html"
+                self.assertTrue(target.is_file(), f"{source}: {href}")
+                if url.fragment:
+                    destination = Links()
+                    destination.feed(target.read_text(encoding="utf-8"))
+                    self.assertIn(unquote(url.fragment), destination.ids, f"{source}: {href}")
+
+    def test_rejects_mislabelled_release(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            publication = Path(temp)
+            (publication / "releases").mkdir()
+            shutil.copytree(build.RELEASE, publication / "releases" / "v1.1.0")
+            manifest = json.loads(build.MANIFEST.read_text())
+            manifest["tag"] = "v1.1.0"
+            (publication / "releases" / "v1.1.0.json").write_text(json.dumps(manifest))
+            with patch.object(build, "HERE", publication):
+                with self.assertRaisesRegex(ValueError, "index version"):
+                    build.checked_release("v1.1.0")
+
+    def test_rejects_mislabelled_standard(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            release = Path(temp) / "release"
+            shutil.copytree(build.RELEASE, release)
+            standard = release / "standards" / "make.md"
+            standard.write_text(standard.read_text().replace("v1.0.0", "v1.1.0"))
+            manifest = json.loads(build.MANIFEST.read_text())
+            manifest["files"]["standards/make.md"] = build.digest(standard.read_bytes())
+            candidate = Path(temp) / "manifest.json"
+            candidate.write_text(json.dumps(manifest))
+            with (
+                patch.object(build, "RELEASE", release),
+                patch.object(build, "MANIFEST", candidate),
+            ):
+                with self.assertRaisesRegex(ValueError, "visible version"):
+                    build.checked_release()
+
+    def test_wide_tables_and_code_are_keyboard_scrollable(self) -> None:
+        text = "# Test standard\n\n| Header | Header |\n| --- | --- |\n| One | Two |\n\n```\ncode\n```\n"
+        rendered, _ = build.render_document(text)
+        self.assertIn('role="region" tabindex="0" aria-label="Scrollable table"', rendered)
+        self.assertIn('<pre tabindex="0" aria-label="Code example">', rendered)
+
+    def test_index_links_use_the_edition_being_viewed(self) -> None:
+        current = (self.site / "index.html").read_text(encoding="utf-8")
+        previous = (self.site / "v1.0.0" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/make/"', current)
+        self.assertIn('href="/v1.0.0/make/"', previous)
+        self.assertIn("https://github.com/hypertrial/standards/tree/v0.1.0", current)
+        self.assertEqual(previous.count('name="robots"'), 1)
+
+    def test_an_older_release_remains_available(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            publication = root / "publication"
+            publication.mkdir()
+            shutil.copyfile(build.HERE / "site.css", publication / "site.css")
+            shutil.copyfile(build.HERE / "search.js", publication / "search.js")
+            snapshots = publication / "releases"
+            snapshots.mkdir()
+            shutil.copyfile(build.MANIFEST, snapshots / "v1.0.0.json")
+            older = snapshots / "v0.9.0"
+            shutil.copytree(build.RELEASE, older)
+            for standard in (older / "standards").glob("*.md"):
+                standard.write_text(
+                    standard.read_text().replace("v1.0.0", "v0.9.0"), encoding="utf-8"
+                )
+            change = older / "CHANGELOG.md"
+            change.write_text(change.read_text().replace("v1.0.0", "v0.9.0"), encoding="utf-8")
+            files = {
+                p.relative_to(older).as_posix(): build.digest(p.read_bytes())
+                for p in older.rglob("*")
+                if p.is_file()
+            }
+            manifest = {
+                "tag": "v0.9.0",
+                "commit": "test",
+                "files": files,
+                "index_sha256": build.digest(build.render_index(older).encode()),
+            }
+            (snapshots / "v0.9.0.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with patch.object(build, "HERE", publication):
+                output = root / "site"
+                build.build(output)
+            self.assertTrue((output / "v0.9.0" / "make" / "index.html").is_file())
+            self.assertIn('href="/v0.9.0/"', (output / "index.html").read_text())
+            self.assertIn('href="/v0.9.0/make/"', (output / "v0.9.0" / "index.html").read_text())
+            self.assertIn('href="/make/"', (output / "index.html").read_text())
+
+    def test_source_links_stay_on_version_and_unsafe_input_is_rejected(self) -> None:
+        content, headings = build.render_document(
+            "# Test standard\n\n## Terms\n\n[Make](make.md#terms) <script>alert(1)</script>"
+        )
+        self.assertIn('href="/v1.0.0/make/#terms"', content)
+        self.assertIn('id="terms"', content)
+        self.assertNotIn("<script>", content)
+        self.assertEqual(headings, [("Terms", "terms", 2)])
+        with self.assertRaises(ValueError):
+            build.link_to_release("//example.com/file")
+        with self.assertRaises(ValueError):
+            build.link_to_release("../secrets.txt")
+
+    def test_search_index_and_repeatable_build(self) -> None:
+        entries = json.loads((self.site / "search-index.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(entries), 12)
+        self.assertTrue(any("required check" in item["text"].lower() for item in entries))
+        self.assertFalse(
+            any("a completely unfindable phrase" in item["text"].lower() for item in entries)
+        )
+        with tempfile.TemporaryDirectory() as temp:
+            second = Path(temp) / "site"
+            build.build(second)
+            first_files = {
+                p.relative_to(self.site): p.read_bytes()
+                for p in self.site.rglob("*")
+                if p.is_file()
+            }
+            second_files = {
+                p.relative_to(second): p.read_bytes() for p in second.rglob("*") if p.is_file()
+            }
+            self.assertEqual(first_files, second_files)
+
+
+if __name__ == "__main__":
+    unittest.main()

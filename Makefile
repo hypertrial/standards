@@ -2,7 +2,7 @@
 # the contract in standards/make.md. Tooling lives in .venv, created by setup.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup build test lint format format-check typecheck check-docs check verify ci clean install-pre-push
+.PHONY: help setup build test lint format format-check typecheck check-docs check verify ci clean install-pre-push site-build site-test
 
 PYTHON ?= python3
 VENV := .venv
@@ -19,6 +19,7 @@ help:
 	  '' \
 	  'Prerequisites: Python 3.12+ (set PYTHON= to choose), network for setup,' \
 	  '  Node.js and npm for verify (examples/Makefile suite), git for install-pre-push.' \
+	  '  Website build uses the pinned Markdown renderer installed by setup.' \
 	  'Side effects: setup writes .venv/; build and verify write dist/; clean removes dist/;' \
 	  '  format rewrites scripts/*.py; install-pre-push sets git config core.hooksPath.' \
 	  '' \
@@ -35,7 +36,9 @@ help:
 	  'verify           Run check-docs, index reproducibility and every *_suite.py (needs Node.js and npm)' \
 	  'ci               Run build, check and verify (also the pre-push gate)' \
 	  'clean            Remove dist/ only; keeps .venv' \
-	  'install-pre-push Point git core.hooksPath at .githooks (changes git config)'
+	  'install-pre-push Point git core.hooksPath at .githooks (changes git config)' \
+	  'site-build       Build the released static website in dist/site (extension)' \
+	  'site-test        Run static website tests in temporary directories (extension)'
 
 setup: $(STAMP)
 
@@ -68,7 +71,13 @@ typecheck: $(STAMP)
 check-docs: $(STAMP)
 	$(PY) scripts/check.py
 
-check: format-check lint typecheck test check-docs
+site-build: $(STAMP)
+	$(PY) publication/build.py
+
+site-test: $(STAMP)
+	$(PY) -m unittest discover -s publication -p 'test_*.py'
+
+check: format-check lint typecheck test check-docs site-test
 
 verify: check-docs
 	mkdir -p $(DIST)/verify
@@ -76,6 +85,7 @@ verify: check-docs
 	$(PY) scripts/build_index.py --output $(DIST)/verify/second.json
 	cmp $(DIST)/verify/first.json $(DIST)/verify/second.json
 	$(PY) -m unittest discover -s scripts -p '*_suite.py'
+	node publication/test-search.cjs
 
 ci: build check verify
 

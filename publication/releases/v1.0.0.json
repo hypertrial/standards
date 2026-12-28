@@ -1,0 +1,26 @@
+{
+  "tag": "v1.0.0",
+  "commit": "e44c167649320672768e64fca5f4fce2982dd09a51a18539b6240d161cfdcd06",
+  "index_sha256": "c407cab1ad661d43645e5b5980584fe093a08d93e9cc1ba61a0eac268b58fd52",
+  "files": {
+    "CHANGELOG.md": "1a508a579756b2215953f9e067d3a1e7544c841b43c7872cee7440d949c722a6",
+    "LICENSE": "7b3d60878a23eb281acb1796427749cbad8b18928f780cc068e8d2a2c94a55ba",
+    "examples/Makefile": "8fed66720227f16825a05663676a700ac0acfc6c4b177fea9a82117f755d9323",
+    "standards/claims-and-evidence.md": "cedff89ac64227f5ded4130fc14a0d8d30f6aae8381b6eafd10ebf9ad5e757a9",
+    "standards/continuous-integration.md": "e93904af4077484ff0427e039b00f9aadf4cae8068c3a3c6c7ce72ea280b4e4e",
+    "standards/documentation.md": "fbc4b0c264c757fad497be9cc244623e62d78e9c3b4665b85b79b300f6912bcd",
+    "standards/environments.md": "1768ecbf1033a1c19fe4476f92c084837e53b8d1fab0a5edce0befbb34f0b339",
+    "standards/evidence-records.md": "03ba877364a4b4aaa6ee32c16f9d0691614869bd43b6ba0a18359a76a45f6c79",
+    "standards/make.md": "78bf16eb22bcb1f50173fd439a98efc26680ad5bdfd52a34053ba820c3f64e7e",
+    "standards/release.md": "7726d0b777830acb302d53c849a2eeb3c75e5937b1bff4ff11f6c75d49f9b283",
+    "standards/reporting.md": "2adb677fba999f2b80e03af0aa379c2285de08dfbc1fa315277a6f3fdd0e9cd8",
+    "standards/repository-layout.md": "da4f312728c9972abf141ea9fd772fe618f1f0e1c02d8e42c45e4ccc2a41c9d5",
+    "standards/review.md": "9fd0c504d6685e5c9b18bfa54561154dd0a2702fc4efd72c9b7278897b3df982",
+    "standards/terminology.md": "0182777ef3882bd9e1eb38a0b226eccb9249dcab779aceed78ba6c1d3a74286b",
+    "standards/version-control.md": "e3b6edd62772c54f0a5f77f57fe1cdc5295ac520b2cc41d51a1fe55a23114440",
+    "templates/assurance-report.md": "419ea6862738d9fd3fa73d0358e59700db3bf1b4c2f6636b3e6f893f6d490d4a",
+    "templates/decision-record.md": "5942423c8205fd96a310e1917ab1af1c7d97b90bbc49d23f313558155b1df1c5",
+    "templates/evidence-record.md": "d9d6ef50aa7d369251399ca0e6ad5be9991123a07110776973878ab883b897b2",
+    "templates/waiver.md": "d528a3dc3dfac03487bb83ca464a41814f106d9b310b81eec73fedb0b43fab77"
+  }
+}
