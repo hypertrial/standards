@@ -17,7 +17,7 @@ from markdown_it import MarkdownIt
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from shared.layout import copy_assets, page, write_search  # noqa: E402
+from shared.layout import copy_assets, page, resource_nav, resource_overview, write_search  # noqa: E402
 
 from build_index import render_index  # noqa: E402
 from standards_lib import parse_markdown, standard_versions  # noqa: E402
@@ -112,37 +112,78 @@ NAV_GROUPS = (
 )
 
 
-def topic_groups(by_id: dict) -> list:
+def topic_groups(documents: list[dict]) -> list[tuple[str, list[dict]]]:
     """Keep the overview and sidebar in the same order, including future additions."""
-    ordered = [slug for _, slugs in NAV_GROUPS for slug in slugs]
-    groups = list(NAV_GROUPS)
-    remaining = tuple(slug for slug in by_id if slug not in ordered)
+    remaining = {item["id"]: item for item in documents}
+    groups = []
+    for title, slugs in NAV_GROUPS:
+        items = [remaining.pop(slug) for slug in slugs if slug in remaining]
+        if items:
+            groups.append((title, items))
     if remaining:
-        groups.append(("Other standards", remaining))
+        groups.append(("Other standards", list(remaining.values())))
     return groups
 
 
+def standard_link(item: dict, prefix: str, selected: str = "") -> str:
+    active = ' aria-current="page"' if item["id"] == selected else ""
+    label = STANDARD_LABELS.get(item["title"], item["title"])
+    slug = html.escape(item["id"], quote=True)
+    return f'<a href="{prefix}/{slug}/"{active}>{html.escape(label)}</a>'
+
+
 def navigation(documents: list[dict], prefix: str, selected: str = "") -> str:
-    by_id = {item["id"]: item for item in documents}
-    current = ' aria-current="page"' if not selected else ""
-    result = [f'<b>Getting started</b><a href="{prefix}/"{current}>Overview</a>']
-    for title, slugs in topic_groups(by_id):
-        if title != "Getting started" and any(slug in by_id for slug in slugs):
-            result.append(f"<b>{html.escape(title)}</b>")
-        for slug in slugs:
-            item = by_id.get(slug)
-            if item is None:
-                continue
-            active = ' aria-current="page"' if slug == selected else ""
-            label = STANDARD_LABELS.get(item["title"], item["title"])
-            result.append(f'<a href="{prefix}/{html.escape(slug, quote=True)}/"{active}>{html.escape(label)}</a>')
-    result.append(
-        f'<b>Reference</b><a href="{prefix}/#reference">Templates and Examples</a>'
+    started = ""
+    topics = []
+    for title, items in topic_groups(documents):
+        links = "".join(standard_link(item, prefix, selected) for item in items)
+        if title == "Getting started":
+            started = links
+        else:
+            topics.append(f'<details open><summary>{html.escape(title)}</summary>{links}</details>')
+    reference = (
+        f'<a href="{prefix}/#reference">Templates and Examples</a>'
         f'<a href="/{html.escape(prefix.strip("/") or TAG)}/standards.json">Machine-Readable Index</a>'
         f'<a href="{prefix}/#versions">Release History</a>'
         '<a href="https://github.com/hypertrial/standards">GitHub ↗</a>'
     )
-    return "".join(result)
+    return resource_nav(prefix, "".join(topics), reference, home=not selected, started=started)
+
+
+def overview(documents: list[dict], prefix: str, release: Path, tag: str, releases: list[str]) -> tuple[str, str]:
+    started = ""
+    catalog = []
+    for title, items in topic_groups(documents):
+        links = "".join(f'<li>{standard_link(item, prefix)}</li>' for item in items)
+        listing = f'<ul class="index-list overview-list">{links}</ul>'
+        if title == "Getting started":
+            started = listing
+        else:
+            anchor = title.lower().replace(" ", "-")
+            catalog.append(f'<h3 id="{anchor}">{html.escape(title)}</h3>{listing}')
+    templates = "".join(
+        f'<li><a href="/{tag}/templates/{html.escape(p.name, quote=True)}" download>'
+        f'{html.escape(p.stem.replace("-", " ").title())}</a></li>'
+        for p in sorted((release / "templates").glob("*.md"))
+    )
+    reference = (
+        '<p>Download a template or example to use in your project.</p>'
+        f'<ul class="index-list overview-list">{templates}'
+        f'<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul>'
+        f'<p><a href="/{tag}/standards.json">Machine-readable index</a></p>'
+    )
+    versions = " · ".join(f'<a href="/{version}/">{version}</a>' for version in releases)
+    versions += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
+    return resource_overview(
+        "standards",
+        "Requirements, terminology and acceptance checks for people and AI agents building reliable software.",
+        started or '<p>Choose a standard by topic below.</p>',
+        '<div id="standards">' + "".join(catalog) + '</div>',
+        reference,
+        f'<p>{versions}</p><p>Hypertrial Labs publishes these standards under the '
+        f'<a href="/{tag}/LICENSE.txt">MIT license</a>.</p>',
+        before='<span id="search-panel"></span><span id="standard-search"></span>',
+    )
 
 
 def digest(data: bytes) -> str:
@@ -312,39 +353,11 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
         search_entries = []
         full_search_entries = []
         nav = navigation(documents, prefix)
-        by_id = {item["id"]: item for item in documents}
-        catalog = []
-        sections = []
-        for group, slugs in topic_groups(by_id):
-            links = []
-            for slug in slugs:
-                item = by_id.get(slug)
-                if item:
-                    label = STANDARD_LABELS.get(item["title"], item["title"])
-                    links.append(f'<li><a href="{prefix}/{html.escape(slug, quote=True)}/">{html.escape(label)}</a></li>')
-            if links:
-                anchor = group.lower().replace(" ", "-")
-                sections.append(f'<a href="#{anchor}">{html.escape(group)}</a>')
-                catalog.append(f'<section><h2 id="{anchor}">{html.escape(group)}</h2><ul class="index-list">{"".join(links)}</ul></section>')
-        templates = "".join(
-            f'<li><a href="/{tag}/templates/{html.escape(p.name, quote=True)}" download>{html.escape(p.stem.replace("-", " ").title())}</a></li>'
-            for p in sorted((release / "templates").glob("*.md"))
-        )
-        versions = " · ".join(f'<a href="/{version}/">{version}</a>' for version in releases)
-        versions += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
-        home = (
-            '<span id="search-panel"></span><span id="standard-search"></span>'
-            '<h1 id="hero-heading">Engineering Standards</h1><p class="lede">Requirements, terminology and acceptance checks for people and AI agents building reliable software.</p>'
-            '<div id="standards">' + "".join(catalog) + '</div>'
-            '<section id="reference"><h2>Templates and Examples</h2><p>Use these files to apply the standards in your own work.</p>'
-            f'<ul class="index-list">{templates}<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul></section>'
-            f'<section id="versions"><h2>Versions</h2><p>{versions}</p>'
-            f'<p>Released under the <a href="/{tag}/LICENSE.txt">MIT license</a>.</p></section>'
-        )
+        home, home_outline = overview(documents, prefix, release, tag, releases)
         write(target / "index.html", page(
             "standards", "Engineering Standards", "Engineering standards for people and AI agents.",
             home_path, home, version=tag, extra_head=assets, sidebar=nav,
-            outline="".join(sections) + '<a href="#reference">Templates and Examples</a><a href="#versions">Versions</a>',
+            outline=home_outline,
             editions={version: f"/{version}/" for version in releases}, latest=TAG,
         ))
         for item in documents:

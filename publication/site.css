@@ -25,8 +25,4 @@
   padding:1rem 1.25rem; border-radius:0 7px 7px 0;
 }
 
-#standards .index-list, #reference .index-list {
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
-  column-gap:1.5rem;
-}
 #reference a[download]::after { content:" ↓"; }

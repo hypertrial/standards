@@ -294,7 +294,7 @@ class StandardsWebsiteTests(unittest.TestCase):
             {"id": "new-standard", "title": "A new standard"},
         ]
         nav = build.navigation(documents, "/v2.0.0", "new-standard")
-        self.assertIn('<b>Other standards</b>', nav)
+        self.assertIn('<summary>Other standards</summary>', nav)
         self.assertIn('href="/v2.0.0/new-standard/" aria-current="page"', nav)
         self.assertEqual(nav.count('href="/v2.0.0/review/"'), 1)
 
