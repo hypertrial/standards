@@ -17,7 +17,14 @@ from markdown_it import MarkdownIt
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from shared.layout import copy_assets, page, resource_nav, resource_overview, write_search  # noqa: E402
+from shared.layout import (  # noqa: E402
+    browse_group,
+    copy_assets,
+    page,
+    resource_nav,
+    resource_overview,
+    write_search,
+)
 
 from build_index import render_index  # noqa: E402
 from standards_lib import parse_markdown, standard_versions  # noqa: E402
@@ -105,7 +112,7 @@ STANDARD_LABELS = {
 
 # This ordering is navigation only. The approved release remains authoritative.
 NAV_GROUPS = (
-    ("Getting started", ("terminology",)),
+    ("Foundations", ("terminology",)),
     ("Assurance", ("claims-and-evidence", "evidence-records", "reporting")),
     ("Development", ("repository-layout", "environments", "make", "version-control", "documentation")),
     ("Delivery", ("continuous-integration", "review", "release")),
@@ -133,34 +140,24 @@ def standard_link(item: dict, prefix: str, selected: str = "") -> str:
 
 
 def navigation(documents: list[dict], prefix: str, selected: str = "") -> str:
-    started = ""
     topics = []
     for title, items in topic_groups(documents):
         links = "".join(standard_link(item, prefix, selected) for item in items)
-        if title == "Getting started":
-            started = links
-        else:
-            topics.append(f'<details open><summary>{html.escape(title)}</summary>{links}</details>')
-    reference = (
-        f'<a href="{prefix}/#reference">Templates and Examples</a>'
-        f'<a href="/{html.escape(prefix.strip("/") or TAG)}/standards.json">Machine-Readable Index</a>'
-        f'<a href="{prefix}/#versions">Release History</a>'
-        '<a href="https://github.com/hypertrial/standards">GitHub ↗</a>'
+        active = any(item["id"] == selected for item in items)
+        topics.append(browse_group(title, links, active=active))
+    return resource_nav(
+        prefix, "".join(topics), index_path="/#browse",
+        index_label=f"All standards ({len(documents)})", home=not selected,
     )
-    return resource_nav(prefix, "".join(topics), reference, home=not selected, started=started)
 
 
 def overview(documents: list[dict], prefix: str, release: Path, tag: str, releases: list[str]) -> tuple[str, str]:
-    started = ""
     catalog = []
     for title, items in topic_groups(documents):
         links = "".join(f'<li>{standard_link(item, prefix)}</li>' for item in items)
         listing = f'<ul class="index-list overview-list">{links}</ul>'
-        if title == "Getting started":
-            started = listing
-        else:
-            anchor = title.lower().replace(" ", "-")
-            catalog.append(f'<h3 id="{anchor}">{html.escape(title)}</h3>{listing}')
+        anchor = title.lower().replace(" ", "-")
+        catalog.append(f'<h3 id="{anchor}">{html.escape(title)}</h3>{listing}')
     templates = "".join(
         f'<li><a href="/{tag}/templates/{html.escape(p.name, quote=True)}" download>'
         f'{html.escape(p.stem.replace("-", " ").title())}</a></li>'
@@ -177,7 +174,8 @@ def overview(documents: list[dict], prefix: str, release: Path, tag: str, releas
     return resource_overview(
         "standards",
         "Requirements for reliable software.",
-        started or '<p>Choose a standard by topic below.</p>',
+        "<p>Open a standard and read Applicability to see when it applies. "
+        "Use Acceptance Checks to verify your work.</p>",
         '<div id="standards">' + "".join(catalog) + '</div>',
         reference,
         f'<p>{versions}</p><p>Hypertrial Labs publishes these standards under the '
