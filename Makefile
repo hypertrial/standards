@@ -32,7 +32,7 @@ help:
 	  'format-check     Run ruff format --check on scripts/ without edits' \
 	  'typecheck        Run mypy --strict on scripts/' \
 	  'check-docs       Run scripts/check.py on the standards documents' \
-	  'check            Run format-check, lint, typecheck, test and check-docs' \
+	  'check            Run format-check, lint, typecheck, test, check-docs, site-test and shared file checks' \
 	  'verify           Run check-docs, index reproducibility and every *_suite.py (needs Node.js and npm)' \
 	  'ci               Run build, check and verify (also the pre-push gate)' \
 	  'clean            Remove dist/ only; keeps .venv' \
@@ -78,6 +78,7 @@ site-test: $(STAMP)
 	$(PY) -m unittest discover -s publication -p 'test_*.py'
 
 check: format-check lint typecheck test check-docs site-test
+	$(PY) publication/sync_shared.py
 
 verify: check-docs
 	mkdir -p $(DIST)/verify

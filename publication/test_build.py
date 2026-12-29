@@ -157,14 +157,15 @@ class StandardsWebsiteTests(unittest.TestCase):
         self.assertIn(("Acceptance Checks", "acceptance-checks", 2), headings)
         self.assertIn("## Acceptance checks", source)
         homepage = (self.site / "index.html").read_text(encoding="utf-8")
-        self.assertIn('href="#standards"', homepage)
-        self.assertIn('id="search-panel" hidden', homepage)
-        self.assertIn('id="retry-search" hidden', homepage)
+        self.assertIn('id="standards"', homepage)
         self.assertIn('id="standard-search"', homepage)
+        self.assertIn('id="search-panel"', homepage)
+        self.assertIn('id="reference"', homepage)
+        self.assertIn('id="versions"', homepage)
         self.assertIn('>Claims and Evidence</a>', homepage)
         detail = (self.site / "claims-and-evidence" / "index.html").read_text(encoding="utf-8")
         self.assertIn('>Claims and Evidence Standard</h1>', detail)
-        self.assertIn('<summary>On This Page</summary>', detail)
+        self.assertIn('href="#verification-claims"', detail)
 
     def test_wide_tables_and_code_are_keyboard_scrollable(self) -> None:
         text = "# Test standard\n\n| Header | Header |\n| --- | --- |\n| One | Two |\n\n```\ncode\n```\n"
@@ -223,11 +224,11 @@ class StandardsWebsiteTests(unittest.TestCase):
             self.assertIn('href="/v0.9.0/make/"', (output / "v0.9.0" / "index.html").read_text())
             self.assertIn('href="/make/"', (output / "index.html").read_text())
             older_home = (output / "v0.9.0" / "index.html").read_text()
-            self.assertIn('>Archived Release · <a class="version-link" href="/v0.9.0/"', older_home)
+            self.assertIn('href="/v0.9.0/', older_home)
             self.assertIn('>Build command standard</a>', older_home)
-            self.assertIn('data-search-index="/v0.9.0/search-index.json"', older_home)
+            self.assertTrue((output / "v0.9.0" / "search-index.json").exists())
             older_page = (output / "v0.9.0" / "make" / "index.html").read_text()
-            self.assertIn('class="version-link" href="/v0.9.0/"', older_page)
+            self.assertIn('href="/v0.9.0/make/', older_page)
             self.assertIn('<title>Build command standard | Hypertrial Labs</title>', older_page)
             older_index = json.loads((output / "v0.9.0" / "search-index.json").read_text())
             make_entry = next(item for item in older_index if item["url"] == "/v0.9.0/make/")
@@ -267,6 +268,35 @@ class StandardsWebsiteTests(unittest.TestCase):
                 p.relative_to(second): p.read_bytes() for p in second.rglob("*") if p.is_file()
             }
             self.assertEqual(first_files, second_files)
+
+    def test_documentation_search_has_edition_scoped_valid_sections(self) -> None:
+        for prefix in ("", "v1.0.0"):
+            data = json.loads((self.site / prefix / "resources-search/v1.json").read_text())
+            self.assertEqual(data["site"], "standards")
+            self.assertEqual(data["version"], "v1.0.0")
+            self.assertEqual(data["count"], len(data["entries"]))
+            self.assertEqual(len({entry["id"] for entry in data["entries"]}), data["count"])
+            entry = next(item for item in data["entries"] if item.get("section") == "Verification Claims")
+            self.assertEqual(entry["path"], f"/{prefix + '/' if prefix else ''}claims-and-evidence/#verification-claims")
+            self.assertIn("property", entry["text"])
+            for item in data["entries"]:
+                url = urlsplit(item["path"])
+                document = self.site / url.path.lstrip("/") / "index.html"
+                self.assertTrue(document.is_file(), item["path"])
+                if url.fragment:
+                    parsed = Links()
+                    parsed.feed(document.read_text(encoding="utf-8"))
+                    self.assertIn(url.fragment, parsed.ids, item["path"])
+
+    def test_navigation_includes_unknown_future_standards(self) -> None:
+        documents = [
+            {"id": "review", "title": "Review standard"},
+            {"id": "new-standard", "title": "A new standard"},
+        ]
+        nav = build.navigation(documents, "/v2.0.0", "new-standard")
+        self.assertIn('<b>Other standards</b>', nav)
+        self.assertIn('href="/v2.0.0/new-standard/" aria-current="page"', nav)
+        self.assertEqual(nav.count('href="/v2.0.0/review/"'), 1)
 
 
 if __name__ == "__main__":

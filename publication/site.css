@@ -1,40 +1,8 @@
-.std-release { color: var(--muted); font-size: .9rem; margin: 0; padding: clamp(2.5rem, 5vw, 4rem) 0 0; }
-.std-search { margin-top: clamp(2.5rem, 5vw, 4rem); padding: clamp(1.5rem, 3vw, 2rem); background: var(--ice); border: 1px solid var(--rule); border-radius: .75rem; }
-.std-search h2 { margin-top: 0; }
-.std-search label { display: block; font-weight: 600; margin-bottom: .5rem; }
-.std-search input { scroll-margin-top: min(100vh - 4.5rem, var(--header-height) + 12rem); font: inherit; color: var(--ink); background: white; border: 1px solid var(--muted); border-radius: .375rem; width: min(100%, 38rem); padding: .8rem 1rem; }
-/* Keep the label and field together when a landscape keyboard leaves little space. */
-@media (max-height: 15rem) {
-  .std-search h2 { display: none; }
-  .std-search input { scroll-margin-top: 7rem; }
-}
-.std-search input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.std-search [role=status], .std-search-note { color: var(--muted); margin: .75rem 0 0; font-size: .9rem; }
-.std-results { margin: .75rem 0 0; padding-left: 1.3rem; }
-.std-results a { display: inline-block; padding-block: .625rem; }
-#retry-search { margin-top: .75rem; padding: .6rem 1rem; border: 1px solid currentColor; border-radius: .375rem; background: white; color: var(--blue); cursor: pointer; font: inherit; font-weight: 600; }
-.std-results:empty { display: none; }
-.std-catalog { background: #fff8f1; }
-.std-resources { background: var(--ice); }
-.std-list { padding-left: 1.25rem; margin: 0; columns: 2; column-gap: 3rem; }
-.std-list li { margin-bottom: .8rem; break-inside: avoid; }
-.std-list li:last-child { margin-bottom: 0; }
-.std-detail { padding-block: clamp(2.5rem, 5vw, 4rem); }
-.std-back { max-width: 42rem; margin: 0 auto 2rem; color: var(--muted); font-size: .9rem; }
-.std-layout { container-type: inline-size; max-width: 42rem; margin: 0 auto; }
-.std-mobile-nav, .std-toc { display: block; border: 1px solid var(--rule); border-radius: .375rem; background: white; margin-bottom: 1.75rem; }
-.std-mobile-nav summary, .std-toc summary { cursor: pointer; font-weight: 600; padding: .75rem 1rem; min-height: 2.75rem; }
-.std-mobile-nav nav, .std-toc nav { padding: 0 1rem 1rem; }
-.std-mobile-nav ul, .std-toc ul { list-style: none; margin: 0; padding: 0; }
-.std-mobile-nav li, .std-toc li { margin-top: .5rem; }
-.std-toc-level-3 { padding-left: 1rem; }
-.std-article { min-width: 0; overflow-wrap: anywhere; font-size: 1.125rem; line-height: 1.7; }
-.std-article h1 { margin-top: 0; font-size: clamp(2.25rem, 5vw, 4rem); line-height: 1.1; letter-spacing: -.03em; }
-.std-article h2 { margin-top: 2.5rem; }
-.std-article h3 { margin-top: 1.75rem; }
+/* Standards-specific formatting for code examples and wide tables. */
+.std-article { min-width: 0; overflow-wrap: anywhere; }
 .std-article pre { overflow-x: auto; padding: 1rem; border-radius: .375rem; background: var(--ice); font-size: .9rem; }
 .std-article code { overflow-wrap: anywhere; }
-.std-scroll-hint { display: none; }
+.std-scroll-hint { color: var(--muted); font-size: .9rem; }
 .std-table-scroll { overflow-x: auto; max-width: 100%; }
 .std-table-scroll:focus-visible, .std-article pre:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .std-article table { width: 100%; min-width: 32rem; border-collapse: collapse; font-size: .95rem; }
@@ -44,15 +12,21 @@
 }
 .std-article th, .std-article td { text-align: left; vertical-align: top; padding: .65rem; border: 1px solid var(--rule); }
 .std-article th { background: var(--ice); }
-@container (width < 32rem) {
-  .std-scroll-hint { display: block; color: var(--muted); font-size: .9rem; }
-}
-@container (width < 47.5rem) {
-  .std-list { columns: 1; }
-}
 @media print {
-  .std-scroll-hint, .std-search, .std-mobile-nav { display: none; }
+  .std-scroll-hint { display: none; }
   .std-article pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .std-article table { min-width: 0; table-layout: fixed; }
   .std-article table tr :is(th, td) { min-width: 0; padding: .3rem; }
 }
+.std-article h1 + p { color:var(--muted); font-size:.9rem; }
+.std-article h1 + p + p { color:var(--muted); font-size:1.125rem; line-height:1.6; }
+.std-article #applicability + p:has(strong) {
+  background:var(--ice); border-left:3px solid var(--blue);
+  padding:1rem 1.25rem; border-radius:0 7px 7px 0;
+}
+
+#standards .index-list, #reference .index-list {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));
+  column-gap:1.5rem;
+}
+#reference a[download]::after { content:" ↓"; }
