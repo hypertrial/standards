@@ -176,7 +176,7 @@ def overview(documents: list[dict], prefix: str, release: Path, tag: str, releas
     versions += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
     return resource_overview(
         "standards",
-        "Requirements, terminology and acceptance checks for people and AI agents building reliable software.",
+        "Requirements for reliable software.",
         started or '<p>Choose a standard by topic below.</p>',
         '<div id="standards">' + "".join(catalog) + '</div>',
         reference,
