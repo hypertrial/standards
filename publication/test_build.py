@@ -13,7 +13,8 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 import build
-from shared.layout import page_outline
+from shared.heading_names import STANDARD_NAMES, display_name
+from shared.layout import page_outline, reference_grid, related_resources
 
 
 class Links(HTMLParser):
@@ -42,6 +43,29 @@ class StandardsWebsiteTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls) -> None:
         cls.tmp.cleanup()
+
+    def test_shared_display_names(self) -> None:
+        self.assertEqual(display_name("Acceptance test"), "Acceptance Test")
+        self.assertEqual(display_name("API v2"), "API v2")
+        for slug, title in STANDARD_NAMES.items():
+            article = (self.site / slug / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f">{title} Standard</h1>", article)
+
+    def test_shared_link_grids(self) -> None:
+        self.assertEqual(related_resources([]), "")
+        links = related_resources([("A & B", "/?a=1&b=2")], anchor="handbook")
+        self.assertIn('<section id="handbook"><h2 id="related-resources">', links)
+        self.assertIn('<a href="/?a=1&amp;b=2">A &amp; B</a>', links)
+        grid = reference_grid("A < B", [("File", "/data", ""), ("Example", "/code", 'A"B')])
+        self.assertIn("<p>A &lt; B</p>", grid)
+        self.assertIn('<a href="/data" download>', grid)
+        self.assertIn('<a href="/code" download="A&quot;B">', grid)
+        for prefix in ("", "v1.0.0"):
+            home = (self.site / prefix / "index.html").read_text(encoding="utf-8")
+            reference = home.split('<section id="reference">')[1].split("</section>")[0]
+            entries = reference.split('<ul class="index-list overview-list">')[1].split("</ul>")[0]
+            self.assertIn('href="/v1.0.0/examples/Makefile.txt" download="Makefile"', entries)
+            self.assertIn('href="/v1.0.0/standards.json">Machine-readable index</a>', entries)
 
     def test_header_resource_menu(self) -> None:
         for path in ("index.html", "v1.0.0/index.html"):

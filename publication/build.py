@@ -21,6 +21,7 @@ from shared.layout import (  # noqa: E402
     browse_group,
     copy_assets,
     page,
+    reference_grid,
     resource_detail,
     resource_nav,
     resource_overview,
@@ -159,16 +160,17 @@ def overview(documents: list[dict], prefix: str, release: Path, tag: str, releas
         listing = f'<ul class="index-list overview-list">{links}</ul>'
         anchor = title.lower().replace(" ", "-")
         catalog.append(f'<h3 id="{anchor}">{html.escape(title)}</h3>{listing}')
-    templates = "".join(
-        f'<li><a href="/{tag}/templates/{html.escape(p.name, quote=True)}" download>'
-        f'{html.escape(p.stem.replace("-", " ").title())}</a></li>'
+    templates = [
+        (p.stem.replace("-", " ").title(), f"/{tag}/templates/{p.name}", "")
         for p in sorted((release / "templates").glob("*.md"))
-    )
-    reference = (
-        '<p>Download a template or example to use in your project.</p>'
-        f'<ul class="index-list overview-list">{templates}'
-        f'<li><a href="/{tag}/examples/Makefile.txt" download="Makefile">Annotated Makefile</a></li></ul>'
-        f'<p><a href="/{tag}/standards.json">Machine-readable index</a></p>'
+    ]
+    reference = reference_grid(
+        "Download a template or example, or open the standards index.",
+        [
+            *templates,
+            ("Annotated Makefile", f"/{tag}/examples/Makefile.txt", "Makefile"),
+            ("Machine-readable index", f"/{tag}/standards.json", None),
+        ],
     )
     versions = " · ".join(f'<a href="/{version}/">{version}</a>' for version in releases)
     versions += ' · <a href="https://github.com/hypertrial/standards/tree/v0.1.0">v0.1.0 (Make Standard Archive)</a>'
