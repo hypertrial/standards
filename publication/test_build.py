@@ -13,6 +13,7 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 import build
+from shared.layout import page_outline
 
 
 class Links(HTMLParser):
@@ -151,10 +152,10 @@ class StandardsWebsiteTests(unittest.TestCase):
 
     def test_display_labels_preserve_release_headings_and_anchors(self) -> None:
         source = (build.RELEASE / "standards" / "make.md").read_text(encoding="utf-8")
-        rendered, headings = build.render_document(source)
+        rendered = build.render_document(source)
         self.assertIn('<h1 id="make-command-standard">Make Command Standard</h1>', rendered)
         self.assertIn('<h2 id="acceptance-checks">Acceptance Checks</h2>', rendered)
-        self.assertIn(("Acceptance Checks", "acceptance-checks", 2), headings)
+        self.assertIn('<a href="#acceptance-checks">Acceptance Checks</a>', page_outline(rendered))
         self.assertIn("## Acceptance checks", source)
         homepage = (self.site / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="standards"', homepage)
@@ -167,9 +168,29 @@ class StandardsWebsiteTests(unittest.TestCase):
         self.assertIn('>Claims and Evidence Standard</h1>', detail)
         self.assertIn('href="#verification-claims"', detail)
 
+    def test_outline_uses_visible_heading_text_and_existing_ids(self) -> None:
+        body = (
+            '<h1>Title</h1><section id="first">\n<h2>Code &amp; <em>data</em></h2>'
+            '<h3 id="sub">Details</h3></section>'
+            '<div id="answer"><h2>Answer</h2><h2 id="example">Example</h2></div>'
+        )
+        self.assertEqual(
+            page_outline(body),
+            '<a href="#first">Code &amp; data</a><a href="#answer">Answer</a>'
+            '<a href="#example">Example</a>',
+        )
+        for invalid in (
+            '<h2>Missing anchor</h2>',
+            '<h2 id="x">First</h2><h2 id="x">Second</h2>',
+            '<h2 id="x"> </h2>',
+            '<section id="x"><p>Intro</p><h2>Missing anchor</h2></section>',
+        ):
+            with self.subTest(body=invalid), self.assertRaises(ValueError):
+                page_outline(invalid)
+
     def test_wide_tables_and_code_are_keyboard_scrollable(self) -> None:
         text = "# Test standard\n\n| Header | Header |\n| --- | --- |\n| One | Two |\n\n```\ncode\n```\n"
-        rendered, _ = build.render_document(text)
+        rendered = build.render_document(text)
         self.assertIn('role="region" tabindex="0" aria-label="Scrollable Table"', rendered)
         self.assertIn('<pre tabindex="0" aria-label="Code Example">', rendered)
 
@@ -237,13 +258,13 @@ class StandardsWebsiteTests(unittest.TestCase):
             self.assertNotIn("v1.0.0", make_entry["text"])
 
     def test_source_links_stay_on_version_and_unsafe_input_is_rejected(self) -> None:
-        content, headings = build.render_document(
+        content = build.render_document(
             "# Test standard\n\n## Terms\n\n[Make](make.md#terms) <script>alert(1)</script>"
         )
         self.assertIn('href="/v1.0.0/make/#terms"', content)
         self.assertIn('id="terms"', content)
         self.assertNotIn("<script>", content)
-        self.assertEqual(headings, [("Terms", "terms", 2)])
+        self.assertEqual(page_outline(content), '<a href="#terms">Terms</a>')
         with self.assertRaises(ValueError):
             build.link_to_release("//example.com/file")
         with self.assertRaises(ValueError):

@@ -151,7 +151,7 @@ def navigation(documents: list[dict], prefix: str, selected: str = "") -> str:
     )
 
 
-def overview(documents: list[dict], prefix: str, release: Path, tag: str, releases: list[str]) -> tuple[str, str]:
+def overview(documents: list[dict], prefix: str, release: Path, tag: str, releases: list[str]) -> str:
     catalog = []
     for title, items in topic_groups(documents):
         links = "".join(f'<li>{standard_link(item, prefix)}</li>' for item in items)
@@ -251,7 +251,7 @@ def link_to_release(href: str, tag: str = TAG) -> str:
     )
 
 
-def render_document(text: str, tag: str = TAG) -> tuple[str, list[tuple[str, str, int]]]:
+def render_document(text: str, tag: str = TAG) -> str:
     """Use the index builder's GitHub heading IDs on the rendered Markdown."""
     markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
     tokens = markdown.parse(text)
@@ -279,7 +279,7 @@ def render_document(text: str, tag: str = TAG) -> tuple[str, list[tuple[str, str
         'aria-label="Scrollable Table"><table>',
     ).replace("</table>", "</table></div>")
     rendered = rendered.replace("<pre><code", '<pre tabindex="0" aria-label="Code Example"><code')
-    return rendered, [(HEADING_LABELS.get(h.text, h.text), h.slug, h.level) for h in headings if h.level in (2, 3)]
+    return rendered
 
 
 def write(path: Path, content: str) -> None:
@@ -351,27 +351,21 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
         search_entries = []
         full_search_entries = []
         nav = navigation(documents, prefix)
-        home, home_outline = overview(documents, prefix, release, tag, releases)
+        home = overview(documents, prefix, release, tag, releases)
         write(target / "index.html", page(
             "standards", "Engineering Standards", "Engineering standards for people and AI agents.",
             home_path, home, version=tag, extra_head=assets, sidebar=nav,
-            outline=home_outline,
             editions={version: f"/{version}/" for version in releases}, latest=TAG,
         ))
         for item in documents:
             slug = item["id"]
             text = (release / item["path"]).read_text(encoding="utf-8")
-            document, headings = render_document(text, tag)
+            document = render_document(text, tag)
             title = STANDARD_LABELS.get(item["title"], item["title"])
-            outline = "".join(
-                f'<a href="#{html.escape(anchor, quote=True)}">{html.escape(heading)}</a>'
-                for heading, anchor, level in headings if level == 2
-            )
             write(target / slug / "index.html", page(
                 "standards", title, f"{item['title']} for Hypertrial projects.",
                 f"{prefix}/{slug}/", f'<div class="std-article">{document}</div>',
                 version=tag, extra_head=assets, sidebar=navigation(documents, prefix, slug),
-                outline=outline,
                 editions={version: f"/{version}/{slug}/" if slug in release_ids[version] else None for version in releases},
                 latest=TAG,
             ))
