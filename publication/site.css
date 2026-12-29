@@ -1,28 +1,16 @@
-/* Standards-specific formatting for code examples and wide tables. */
-.std-article { min-width: 0; overflow-wrap: anywhere; }
-.std-article pre { overflow-x: auto; padding: 1rem; border-radius: .375rem; background: var(--ice); font-size: .9rem; }
-.std-article code { overflow-wrap: anywhere; }
+/* Standards-specific formatting for wide tables. */
 .std-scroll-hint { color: var(--muted); font-size: .9rem; }
 .std-table-scroll { overflow-x: auto; max-width: 100%; }
-.std-table-scroll:focus-visible, .std-article pre:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.std-article table { width: 100%; min-width: 32rem; border-collapse: collapse; font-size: .95rem; }
+.std-table-scroll:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.doc-content table { width: 100%; min-width: 32rem; border-collapse: collapse; font-size: .95rem; }
 @media screen {
-  .std-article :is(th, td):first-child { min-width: 9rem; }
-  .std-article :is(th, td):not(:first-child) { min-width: 11rem; }
+  .doc-content :is(th, td):first-child { min-width: 9rem; }
+  .doc-content :is(th, td):not(:first-child) { min-width: 11rem; }
 }
-.std-article th, .std-article td { text-align: left; vertical-align: top; padding: .65rem; border: 1px solid var(--rule); }
-.std-article th { background: var(--ice); }
+.doc-content th, .doc-content td { text-align: left; vertical-align: top; padding: .65rem; border: 1px solid var(--rule); }
+.doc-content th { background: var(--ice); }
 @media print {
   .std-scroll-hint { display: none; }
-  .std-article pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .std-article table { min-width: 0; table-layout: fixed; }
-  .std-article table tr :is(th, td) { min-width: 0; padding: .3rem; }
+  .doc-content table { min-width: 0; table-layout: fixed; }
+  .doc-content table tr :is(th, td) { min-width: 0; padding: .3rem; }
 }
-.std-article h1 + p { color:var(--muted); font-size:.9rem; }
-.std-article h1 + p + p { color:var(--muted); font-size:1.125rem; line-height:1.6; }
-.std-article #applicability + p:has(strong) {
-  background:var(--ice); border-left:3px solid var(--blue);
-  padding:1rem 1.25rem; border-radius:0 7px 7px 0;
-}
-
-#reference a[download]::after { content:" ↓"; }

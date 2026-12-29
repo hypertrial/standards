@@ -202,6 +202,29 @@ class StandardsWebsiteTests(unittest.TestCase):
         self.assertIn("https://github.com/hypertrial/standards/tree/v0.1.0", current)
         self.assertEqual(previous.count('name="robots"'), 1)
 
+    def test_details_follow_sidebar_order_in_both_editions(self) -> None:
+        order = [slug for _, slugs in build.NAV_GROUPS for slug in slugs]
+        for prefix in ("", "/v1.0.0"):
+            for i, slug in enumerate(order):
+                with self.subTest(prefix=prefix, slug=slug):
+                    page = (self.site / prefix.lstrip("/") / slug / "index.html").read_text()
+                    article = page.split('<article class="doc-content">')[1].split('</article>')[0]
+                    self.assertIn('</h1><p class="doc-meta">', article)
+                    self.assertIn(f'<a href="{prefix}/#browse">All standards</a>', article)
+                    self.assertIn('>v1.0.0</a></p><p class="lede">', article)
+                    pager = Links()
+                    pager.feed(article.split('<nav class="pager"')[1])
+                    expected = [f"{prefix}/{order[j]}/" for j in (i - 1, i + 1) if 0 <= j < len(order)]
+                    self.assertEqual(pager.links, expected)
+
+    def test_detail_keeps_inline_markup_and_rejects_an_unexpected_byline(self) -> None:
+        source = "# Title\n\n**Hypertrial Standards · v1.0.0**\n\nRead `make` and *verify*.\n\n## Terms\n"
+        detail = build.render_document(source, metadata="Edition")
+        self.assertIn('<p class="lede">Read <code>make</code> and <em>verify</em>.</p>', detail)
+        self.assertIn('<h2 id="terms">Terms</h2>', detail)
+        with self.assertRaises(ValueError):
+            build.render_document(source.replace("v1.0.0", "v0.9.0"), metadata="Edition")
+
     def test_an_older_release_remains_available(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

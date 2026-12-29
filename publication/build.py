@@ -21,6 +21,7 @@ from shared.layout import (  # noqa: E402
     browse_group,
     copy_assets,
     page,
+    resource_detail,
     resource_nav,
     resource_overview,
     write_search,
@@ -251,7 +252,10 @@ def link_to_release(href: str, tag: str = TAG) -> str:
     )
 
 
-def render_document(text: str, tag: str = TAG) -> str:
+def render_document(
+    text: str, tag: str = TAG, *, metadata: str = "",
+    previous: tuple[str, str] | None = None, following: tuple[str, str] | None = None,
+) -> str:
     """Use the index builder's GitHub heading IDs on the rendered Markdown."""
     markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
     tokens = markdown.parse(text)
@@ -271,6 +275,15 @@ def render_document(text: str, tag: str = TAG) -> str:
             for child in token.children:
                 if child.type == "link_open":
                     child.attrSet("href", link_to_release(child.attrGet("href") or "", tag))
+    if metadata:
+        # Replace only the release byline with the navigable edition and topic.
+        # Keep the original heading ID, inline links and formatting in the introduction.
+        blocks = [t.tag for t in tokens[:9] if t.nesting == 1]
+        if blocks != ["h1", "p", "p"] or tokens[4].content != f"**Hypertrial Standards · {tag}**":
+            raise ValueError(f"Unexpected Standards title, version or introduction in {tag}")
+        title = markdown.renderer.render(tokens[:3], markdown.options, {}).strip()
+        intro = markdown.renderer.render(tokens[7:8], markdown.options, {})
+        tokens = tokens[9:]
     rendered = markdown.renderer.render(tokens, markdown.options, {})
     rendered = rendered.replace(
         "<table>",
@@ -279,6 +292,8 @@ def render_document(text: str, tag: str = TAG) -> str:
         'aria-label="Scrollable Table"><table>',
     ).replace("</table>", "</table></div>")
     rendered = rendered.replace("<pre><code", '<pre tabindex="0" aria-label="Code Example"><code')
+    if metadata:
+        return resource_detail(title, metadata, intro, rendered, previous, following, kind="standard")
     return rendered
 
 
@@ -357,14 +372,33 @@ def build_release(out: Path, tag: str, releases: list[str]) -> None:
             home_path, home, version=tag, extra_head=assets, sidebar=nav,
             editions={version: f"/{version}/" for version in releases}, latest=TAG,
         ))
+        ordered = [(topic, item) for topic, items in topic_groups(documents) for item in items]
+
+        def adjacent(position: int) -> tuple[str, str] | None:
+            if not 0 <= position < len(ordered):
+                return None
+            entry = ordered[position][1]
+            return STANDARD_LABELS.get(entry["title"], entry["title"]), f"{prefix}/{entry['id']}/"
+
+        # Render and index in release order. Only the pager follows sidebar order.
+        positions = {entry["id"]: (pos, topic) for pos, (topic, entry) in enumerate(ordered)}
         for item in documents:
             slug = item["id"]
             text = (release / item["path"]).read_text(encoding="utf-8")
-            document = render_document(text, tag)
+            index, topic = positions[slug]
+            anchor = topic.lower().replace(" ", "-")
+            metadata = (
+                f'<a href="{prefix}/#browse">All standards</a> · '
+                f'<a href="{prefix}/#{anchor}">{html.escape(topic)}</a> · '
+                f'<a href="/{tag}/">{tag}</a>'
+            )
+            document = render_document(
+                text, tag, metadata=metadata, previous=adjacent(index - 1), following=adjacent(index + 1),
+            )
             title = STANDARD_LABELS.get(item["title"], item["title"])
             write(target / slug / "index.html", page(
                 "standards", title, f"{item['title']} for Hypertrial projects.",
-                f"{prefix}/{slug}/", f'<div class="std-article">{document}</div>',
+                f"{prefix}/{slug}/", document,
                 version=tag, extra_head=assets, sidebar=navigation(documents, prefix, slug),
                 editions={version: f"/{version}/{slug}/" if slug in release_ids[version] else None for version in releases},
                 latest=TAG,
