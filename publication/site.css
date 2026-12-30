@@ -18,5 +18,5 @@
 @container (width < 40rem) {
   .doc-content table:not(:has(tr > :nth-child(3))) { min-width: 0; }
   .doc-content table:not(:has(tr > :nth-child(3))) :is(th, td) { min-width: 0; overflow-wrap: break-word; }
-  .doc-content table:not(:has(tr > :nth-child(3))) tr > :first-child { min-width: 6.5rem; }
+  .doc-content table:not(:has(tr > :nth-child(3))) tr > :first-child { min-width: 8rem; }
 }
