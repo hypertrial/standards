@@ -732,6 +732,26 @@ async function check(browserType) {
     assert.ok(await touch.locator('#drawer').isVisible())
     await touch.getByRole('button', {name:'Close ×'}).tap()
     assert.equal(await touch.locator('#drawer[open]').count(), 0)
+    // The dialog follows the visible area when an on-screen keyboard covers the page.
+    await touch.goto(origin + article)
+    await touch.locator('.doc-tools [data-search]').tap()
+    await touch.fill('#doc-query', 'a')
+    await touch.locator('#doc-results a').nth(1).waitFor()
+    for (const [width, height, visible] of [[390, 844, 420], [844, 390, 190]]) {
+      await touch.setViewportSize({width, height})
+      await touch.evaluate(value => {
+        Object.defineProperty(visualViewport, 'height', {configurable: true, get: () => value})
+        visualViewport.dispatchEvent(new Event('resize'))
+      }, visible)
+      const bottoms = await touch.locator('#doc-status, #doc-results a').evaluateAll(nodes =>
+        nodes.slice(0, 3).map(node => node.getBoundingClientRect().bottom))
+      assert.ok(bottoms.every(bottom => bottom <= visible),
+        `${resource} status and two results stay above the keyboard at ${width}x${height}: ${bottoms}`)
+    }
+    await touch.evaluate(() => { delete visualViewport.height })
+    await touch.setViewportSize({width:390, height:844})
+    await touch.keyboard.press('Escape')
+
     // Short links take taps across at least 44px, although their text is smaller.
     const reaches = (locator, dx, dy) => locator.evaluate((el, [x, y]) => {
       el.scrollIntoView({block:'center', behavior:'instant'})

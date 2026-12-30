@@ -343,6 +343,20 @@
     input.focus();
     search();
   }
+  // The on-screen keyboard covers part of the page without resizing it.
+  // Keep the search dialog inside the part that is still visible.
+  const viewport = window.visualViewport;
+  function fitSearch() {
+    if (!viewport) return;
+    const covered = dialog.open && viewport.scale < 1.01 &&
+      document.documentElement.clientHeight - viewport.height > 100;
+    if (covered) dialog.dataset.keyboard = viewport.height < 320 ? 'short' : 'open';
+    else delete dialog.dataset.keyboard;
+    dialog.style.marginTop = covered ? viewport.offsetTop + 'px' : '';
+    dialog.style.height = dialog.style.maxHeight = covered ? viewport.height + 'px' : '';
+  }
+  viewport?.addEventListener('resize', fitSearch);
+  viewport?.addEventListener('scroll', fitSearch);
   let opener;
   function openSearch(event) {
     opener = drawer.open ? menu : event?.currentTarget || document.activeElement;
@@ -351,6 +365,7 @@
     dialog.showModal();
     setScope(false);
     input.select();
+    fitSearch();
   }
   document.querySelectorAll('[data-search]').forEach(button => {
     button.hidden = false;
@@ -369,6 +384,7 @@
   };
   dialog.addEventListener('close', () => {
     generation++;
+    fitSearch();
     if (opener?.isConnected) opener.focus({preventScroll: true});
   });
   dialog.addEventListener('keydown', e => {
