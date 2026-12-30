@@ -14,3 +14,14 @@
   .doc-content table { min-width: 0; table-layout: fixed; }
   .doc-content table tr :is(th, td) { min-width: 0; padding: .3rem; }
 }
+/* Two columns fit a narrow page, so row labels stay beside their text. */
+@container (width < 40rem) {
+  .doc-content table:not(:has(tr > :nth-child(3))) { min-width: 0; }
+  .doc-content table:not(:has(tr > :nth-child(3))) :is(th, td) { min-width: 0; overflow-wrap: break-word; }
+  .doc-content table:not(:has(tr > :nth-child(3))) tr > :first-child { min-width: min(8rem, 40cqw); }
+}
+/* Very large text on a phone: break long words rather than scroll two columns. */
+@container (width < 16rem) {
+  .doc-content table:not(:has(tr > :nth-child(3))) :is(th, td, code) { overflow-wrap: anywhere; }
+  .doc-content table:not(:has(tr > :nth-child(3))) :is(th, td) { padding-inline: .3rem; }
+}
