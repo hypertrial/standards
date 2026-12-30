@@ -99,7 +99,14 @@
       }
     });
     sections.addEventListener('toggle', () => {
-      if (sections.open) revealActive(sections.querySelector('nav'));
+      if (!sections.open) return;
+      const panel = sections.querySelector('nav');
+      // On short screens, scroll the toolbar up to the header to make room.
+      const hidden = panel.getBoundingClientRect().bottom - innerHeight;
+      const header = Math.max(0, $('.ht-header').getBoundingClientRect().bottom);
+      const room = sections.parentElement.getBoundingClientRect().top - header;
+      if (hidden > 0 && room > 0) scrollBy({top: Math.min(hidden, room), behavior: 'instant'});
+      revealActive(panel);
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape' || !sections.open) return;
@@ -257,7 +264,12 @@
     link.href = origins.get(site) + entry.path;
     link.textContent = entry.section ? entry.title + ' › ' + entry.section : entry.title;
     const excerpt = document.createElement('small');
-    const content = entry.text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    // Show reading text: drop the page title and byline, then Markdown punctuation.
+    const content = entry.text.replace(/^# .*\n+(\*\*[^\n]* · v[\d.]+\*\*\n+)?/, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/^\|[ :|-]*-[ :|-]*\|$/gm, '')
+      .replace(/^\|(.*)\|$/gm, (_, row) => row.split('|').map(cell => cell.trim()).filter(Boolean).join(' · '))
+      .replace(/^ *([-*+]|\d+\.) +/gm, '')
       .replace(/^#+ +/gm, '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').replace(/^[# ]+/, '');
     const position = content.toLowerCase().indexOf(query);
     const start = Math.max(0, position - 36);
