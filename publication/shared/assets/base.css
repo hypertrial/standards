@@ -26,6 +26,8 @@
   overflow-wrap: anywhere;
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* Keep Safari from enlarging some text unevenly in landscape. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; container-type: inline-size; }
 main { flex: 1; background: white; }
 main:focus { outline: none; }
