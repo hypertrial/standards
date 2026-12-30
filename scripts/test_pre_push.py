@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HOOK = REPO_ROOT / ".githooks" / "pre-push"
@@ -21,6 +22,11 @@ STUB_MAKE = """#!/bin/sh
 printf '%s\\n' "$*" >> "$STUB_LOG"
 exit 0
 """
+
+
+def _env_without_git() -> dict[str, str]:
+    """Drop GIT_* so a hook's GIT_DIR cannot point the tests at the real repository."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
 class PrePushHookTest(unittest.TestCase):
@@ -49,6 +55,7 @@ class PrePushHookTest(unittest.TestCase):
             cwd=self.work,
             capture_output=True,
             text=True,
+            env=_env_without_git(),
             check=True,
         )
         return result.stdout
@@ -70,7 +77,7 @@ class PrePushHookTest(unittest.TestCase):
         return self._git("rev-parse", "HEAD").strip()
 
     def run_hook(self, stdin: str) -> subprocess.CompletedProcess[str]:
-        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env = _env_without_git()
         env["PATH"] = f"{self.stub_dir}{os.pathsep}{env.get('PATH', '')}"
         env["STUB_LOG"] = str(self.stub_log)
         return subprocess.run(
@@ -90,6 +97,10 @@ class PrePushHookTest(unittest.TestCase):
         if not self.stub_log.exists():
             return []
         return self.stub_log.read_text(encoding="utf-8").splitlines()
+
+    def test_git_commands_ignore_an_inherited_git_dir(self) -> None:
+        with mock.patch.dict(os.environ, {"GIT_DIR": str(self.work / "missing.git")}):
+            self.assertEqual(self._head(), self.first_sha)
 
     def test_clean_tree_pushing_head_runs_make_ci(self) -> None:
         result = self.run_hook(self.push_line(self._head()))
